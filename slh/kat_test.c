@@ -10,8 +10,8 @@
 #include <stdlib.h>
 #include <assert.h>
 
-#include "slh_dsa.h"
-#include "kat_drbg.h"
+#include "slh_dsa.h" // Aquí se puede encontrar toda la lógica necesaria para la implementeación de SLH-DSA.
+#include "kat_drbg.h" // Aquí se encuentra la lógica necesaria para la implementación de los números "pseudoaleatorios" empleados para la generación de los test.
 
 #ifndef KATNUM
 #define KATNUM 100
@@ -26,7 +26,7 @@ int iut_randombytes(uint8_t *x, size_t xlen)
     aes256ctr_xof(&iut_drbg, x, xlen);
     return 0;
 }
-
+// Función empleada para imprimir los valores de las cadenas de caracteres en el fichero fh.
 static void kat_hex(FILE *fh, const char *label,
                     const uint8_t *x, size_t xlen)
 {
@@ -81,19 +81,20 @@ int kat_test(const slh_param_t *iut, int katnum)
         fflush(stdout);
 
         fprintf(fh, "count = %d\n", count);
-
+        // Con este código se inicializa el drbg para generar los datos del test.
         aes256ctr_xof(&kat_drbg, seed, 48);
         kat_hex(fh, "seed", seed, 48);
-
+        //---------------------------------------------------------------------------------------------------------
         msg_sz = (count + 1) * 33;
         fprintf(fh, "mlen = %zu\n", msg_sz);
         assert(sizeof(sm) >= sig_sz + msg_sz);
-
+        // Con la llamada a esta función se genera de manare "pseudoaleatoria" el mensaje a firmar.
         aes256ctr_xof(&kat_drbg, msg, msg_sz);
         kat_hex(fh, "msg", msg, msg_sz);
-
+        //---------------------------------------------------------------------------------------------------------
         //  initialize target drbg
         aes256ctr_xof_init(&iut_drbg, seed);
+        // Generación de la clave privada pk y pública sk.
         slh_keygen(pk, sk, &iut_randombytes, iut);
 
         kat_hex(fh, "pk", pk, pk_sz);

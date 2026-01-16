@@ -4,10 +4,36 @@
 //  === FIPS 205 (ipd) Stateless Hash-Based Digital Signature Standard
 
 #include "slh_dsa.h"
+#include "plat_local.h"
 #include "slh_ctx.h"
 #include "slh_adrs.h"
+#include "slh_param.h"
 #include <assert.h>
+#include <stdio.h>
 
+static void kat_hex(const char *label,
+                    const uint8_t *x, size_t xlen)
+{
+    size_t i;
+    printf("%s = ", label);
+    for (i = 0; i < xlen; i++) {
+        printf("%02X", x[i]);
+    }
+    printf("\n");
+}
+
+static void print_addr(slh_ctx_t *ctx){
+  printf("ADDR:\n");
+  printf("----------------------\n");
+  printf("|Layer address: %d   \n",rev8_be32(ctx->adrs->u32[0]));
+  printf("|Tree address: %d   \n",rev8_be32(ctx->adrs->u32[1]));
+  printf("|Type: %d   \n",rev8_be32(ctx->adrs->u32[4]));
+  printf("|Key pair addres: %d   \n",rev8_be32(ctx->adrs->u32[5]));
+  printf("|Chain addres: %d   \n",rev8_be32(ctx->adrs->u32[6]));
+  printf("|Hash addres: %d   \n",rev8_be32(ctx->adrs->u32[7]));
+  printf("----------------------\n\n");
+
+}
 //  === Internal
 
 //  helper functions to compute "len = len1 + len2"
@@ -194,12 +220,15 @@ static void xmss_node(  slh_ctx_t *ctx, uint8_t *node,
     for (j = 0; j < (1u << z); j++) {
 
         adrs_set_key_pair_address(ctx, i);
-
+        printf("Se establece el campo Key Pair Addres de la estructura ADDR.\n");
+        print_addr(ctx);
         //  === Generate a WOTS+ public key.
         //  Algorithm 5: wots_PKgen(SK.seed, PK.seed, ADRS)
         sk  = tmp;
         for (k = 0; k < len; k++) {
             adrs_set_chain_address(ctx, k);
+            printf("Se establece el campo Chain Address de la estructura ADDR.\n");
+            print_addr(ctx);
             prm->wots_chain(ctx, sk, 15);   //  w-1 =  (1 << prm->lg_w) - 1;
             sk += n;
         }
@@ -497,15 +526,30 @@ int slh_keygen(uint8_t *pk, uint8_t *sk,
     uint8_t     pk_root[SLH_MAX_N];
     size_t      n = prm->n;
 
+    printf("--------------------------------------------------------------\n");
+    printf("------Se generan SK.SEED, SK.PRF y PK.SEED usando el DBRG-----\n");
+    printf("--------------------------------------------------------------\n\n");
     rbg(sk, 3 * n);                     //  SK.seed || SK.prf || PK.seed
+    kat_hex("SK.SEED", sk, prm->n);
+    kat_hex("SK.PRF", sk + 1*prm->n, prm->n);
+    kat_hex("PK.SEED", sk + 2*prm->n, prm->n);
     memcpy(pk, sk + 2 * n, n);          //  PK.seed
     memset(sk + 3 * n, 0x00, n);        //  PK.root not generated yet
+    kat_hex("PK", pk, slh_pk_sz(prm));
+    kat_hex("SK", sk, slh_sk_sz(prm));
+    printf("\n");
     prm->mk_ctx(&ctx, NULL, sk, prm);   //  fill in partial
+
+    printf("--------------------------------------------------------------\n");
+    printf("--------------------Generacion de PK.ROOT---------------------\n");
+    printf("--------------------------------------------------------------\n\n");
 
     adrs_zero(&ctx);
     adrs_set_layer_address(&ctx, prm->d - 1);
+    print_addr(&ctx);
     xmss_node(&ctx, pk_root, 0, prm->hp);
 
+    kat_hex("PK.ROOT", pk_root, prm->n);
     //  fill pk_root
     memcpy(sk + 3 * n, pk_root, n);
     memcpy(pk + n, pk_root, n);

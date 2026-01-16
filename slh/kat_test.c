@@ -18,7 +18,8 @@
 #endif
 
 //  fake test drbg state
-aes256_ctr_drbg_t kat_drbg, iut_drbg;
+aes256_ctr_drbg_t kat_drbg, iut_drbg;// kat_drbg es utilizado para la generación de valores pseudoaleatorios del test. 
+//                                      iut_drbg es utilizado para la generación de valores pseudoaleatorios del esquemas de firmas.
 
 //  for the callback interface
 int iut_randombytes(uint8_t *x, size_t xlen)
@@ -54,7 +55,7 @@ int kat_test(const slh_param_t *iut, int katnum)
     uint8_t sm[50000 + 33 * KATNUM];
 
     snprintf(fn, sizeof(fn), "%s-%d.rsp", slh_alg_id(iut), katnum);
-    fh = fopen(fn, "w");
+    fh = fopen(fn, "w");// Abrimos el fichero con el nombre "%s-%d.rsp"
     if (fh == NULL) {
         perror(fn);
         fail++;
@@ -95,12 +96,26 @@ int kat_test(const slh_param_t *iut, int katnum)
         //  initialize target drbg
         aes256ctr_xof_init(&iut_drbg, seed);
         // Generación de la clave privada pk y pública sk.
+        printf("**************************************************************\n");
+        printf("*******************Key Generation Process*********************\n");
+        printf("**************************************************************\n\n");
+
         slh_keygen(pk, sk, &iut_randombytes, iut);
+
+        printf("**************************************************************\n");
+        printf("**************************************************************\n\n");
 
         kat_hex(fh, "pk", pk, pk_sz);
         kat_hex(fh, "sk", sk, sk_sz);
 
+        printf("**************************************************************\n");
+        printf("*****************Digital Signature Process********************\n");
+        printf("**************************************************************\n\n");
+
         sm_sz = slh_sign(sm, msg, msg_sz, sk, &iut_randombytes, iut);
+
+        printf("**************************************************************\n");
+        printf("**************************************************************\n\n");
 
         memcpy(sm + sm_sz, msg, msg_sz);
         sm_sz += msg_sz;

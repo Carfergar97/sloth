@@ -8,6 +8,20 @@
 #include "slh_ctx.h"
 #include "sha3_api.h"
 #include "slh_adrs.h"
+#include <stdio.h>
+
+static void print_addr(slh_ctx_t *ctx){
+  printf("ADDR:\n");
+  printf("----------------------\n");
+  printf("|Layer address: %d   \n",rev8_be32(ctx->adrs->u32[0]));
+  printf("|Tree address: %d   \n",rev8_be32(ctx->adrs->u32[1]));
+  printf("|Type: %d   \n",rev8_be32(ctx->adrs->u32[4]));
+  printf("|Key pair addres: %d   \n",rev8_be32(ctx->adrs->u32[5]));
+  printf("|Chain addres: %d   \n",rev8_be32(ctx->adrs->u32[6]));
+  printf("|Hash addres: %d   \n",rev8_be32(ctx->adrs->u32[7]));
+  printf("----------------------\n\n");
+
+}
 
 //  === 10.1.   SLH-DSA Using SHAKE
 
@@ -183,6 +197,8 @@ static void shake_wots_chain( slh_ctx_t *ctx, uint8_t *tmp, uint32_t s)
     //  PRF secret key
     adrs_set_type(ctx, ADRS_WOTS_PRF);
     adrs_set_tree_index(ctx, 0);
+    printf("Se establece el campo hash address a 0 de la estructura ADDR.\n");
+    print_addr(ctx);
     shake_prf(ctx, tmp);
 
     //  chain

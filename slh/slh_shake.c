@@ -10,15 +10,27 @@
 #include "slh_adrs.h"
 #include <stdio.h>
 
+static void kat_hex(const char *label,
+                    const uint8_t *x, size_t xlen)
+{
+    size_t i;
+    printf("%s = ", label);
+    for (i = 0; i < xlen; i++) {
+        printf("%02X", x[i]);
+    }
+    printf("\n");
+}
+
 static void print_addr(slh_ctx_t *ctx){
+  printf("----------------------\n");
   printf("ADDR:\n");
   printf("----------------------\n");
   printf("|Layer address: %d   \n",rev8_be32(ctx->adrs->u32[0]));
   printf("|Tree address: %d   \n",rev8_be32(ctx->adrs->u32[1]));
   printf("|Type: %d   \n",rev8_be32(ctx->adrs->u32[4]));
-  printf("|Key pair addres: %d   \n",rev8_be32(ctx->adrs->u32[5]));
-  printf("|Chain addres: %d   \n",rev8_be32(ctx->adrs->u32[6]));
-  printf("|Hash addres: %d   \n",rev8_be32(ctx->adrs->u32[7]));
+  printf("|Key pair address: %d   \n",rev8_be32(ctx->adrs->u32[5]));
+  printf("|Chain address: %d   \n",rev8_be32(ctx->adrs->u32[6]));
+  printf("|Hash address: %d   \n",rev8_be32(ctx->adrs->u32[7]));
   printf("----------------------\n\n");
 
 }
@@ -196,14 +208,18 @@ static void shake_wots_chain( slh_ctx_t *ctx, uint8_t *tmp, uint32_t s)
 {
     //  PRF secret key
     adrs_set_type(ctx, ADRS_WOTS_PRF);
+    printf("Se establece el campo TYPE a WOTS_PRF de la estructura ADDR.\n");
     adrs_set_tree_index(ctx, 0);
     printf("Se establece el campo hash address a 0 de la estructura ADDR.\n");
     print_addr(ctx);
     shake_prf(ctx, tmp);
+    kat_hex("ski", tmp, ctx->prm->n);
 
     //  chain
     adrs_set_type(ctx, ADRS_WOTS_HASH);
+    printf("Se establece el campo TYPE a WOTS_HASH de la estructura ADDR.\n");
     shake_chain( ctx, tmp, tmp, 0, s);
+    kat_hex("pki", tmp, ctx->prm->n);
 }
 
 //  Combination FORS PRF + F (if s == 1)
@@ -211,12 +227,21 @@ static void shake_wots_chain( slh_ctx_t *ctx, uint8_t *tmp, uint32_t s)
 static void shake_fors_hash( slh_ctx_t *ctx, uint8_t *tmp, uint32_t s)
 {
     //  PRF secret key
+    printf("Se establece el campo type de la estructura ADDR a FORS_PRF\n");
+    printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
     adrs_set_type(ctx, ADRS_FORS_PRF);
     adrs_set_tree_height(ctx, 0);
+    printf("Se calcula el valor de sk_i_m_i\n");
+    printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
     shake_prf(ctx, tmp);
 
     //  hash it again
     if (s == 1) {
+        printf("Se comienza el calculo del nodo raiz de uno de los k arboles del esquema FORS\n");
+        printf("En este caso se comienza aplicando un hash adicional a sk_i_m_i\n");
+        printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
+        printf("Se establece el campo type de la estructura ADDR a FORS_TREE\n");
+        printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
         adrs_set_type(ctx, ADRS_FORS_TREE);
         shake_f(ctx, tmp, tmp);
     }

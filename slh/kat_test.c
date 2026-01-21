@@ -99,7 +99,7 @@ int kat_test(const slh_param_t *iut, int katnum)
         printf("**************************************************************\n");
         printf("*******************Key Generation Process*********************\n");
         printf("**************************************************************\n\n");
-
+        printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
         slh_keygen(pk, sk, &iut_randombytes, iut);
 
         printf("**************************************************************\n");
@@ -111,7 +111,7 @@ int kat_test(const slh_param_t *iut, int katnum)
         printf("**************************************************************\n");
         printf("*****************Digital Signature Process********************\n");
         printf("**************************************************************\n\n");
-
+        printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
         sm_sz = slh_sign(sm, msg, msg_sz, sk, &iut_randombytes, iut);
 
         printf("**************************************************************\n");

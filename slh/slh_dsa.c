@@ -10,6 +10,7 @@
 #include "slh_param.h"
 #include <assert.h>
 #include <stdio.h>
+#include <math.h>
 
 static void kat_hex(const char *label,
                     const uint8_t *x, size_t xlen)
@@ -23,14 +24,15 @@ static void kat_hex(const char *label,
 }
 
 static void print_addr(slh_ctx_t *ctx){
+  printf("----------------------\n");
   printf("ADDR:\n");
   printf("----------------------\n");
   printf("|Layer address: %d   \n",rev8_be32(ctx->adrs->u32[0]));
   printf("|Tree address: %d   \n",rev8_be32(ctx->adrs->u32[1]));
   printf("|Type: %d   \n",rev8_be32(ctx->adrs->u32[4]));
-  printf("|Key pair addres: %d   \n",rev8_be32(ctx->adrs->u32[5]));
-  printf("|Chain addres: %d   \n",rev8_be32(ctx->adrs->u32[6]));
-  printf("|Hash addres: %d   \n",rev8_be32(ctx->adrs->u32[7]));
+  printf("|Key pair address: %d   \n",rev8_be32(ctx->adrs->u32[5]));
+  printf("|Chain address: %d   \n",rev8_be32(ctx->adrs->u32[6]));
+  printf("|Hash address: %d   \n",rev8_be32(ctx->adrs->u32[7]));
   printf("----------------------\n\n");
 
 }
@@ -204,7 +206,7 @@ static void wots_pk_from_sig(   slh_ctx_t *ctx, uint8_t *pk,
 //  Algorithm 8: xmss_node(SK.seed, i, z, PK.seed, ADRS)
 
 static void xmss_node(  slh_ctx_t *ctx, uint8_t *node,
-                        uint32_t i, uint32_t z)
+                        uint32_t i, uint32_t z, uint32_t flag)
 {
     const slh_param_t *prm = ctx->prm;
     uint32_t j, k;
@@ -217,8 +219,14 @@ static void xmss_node(  slh_ctx_t *ctx, uint8_t *node,
 
     p = -1;
     i <<= z;
+    if (!flag) {
+      printf("Se comienza a calcular las claves publicas de las hojas del arbol xmss en la capa %d.\n\n", prm->d - 1);
+    }
     for (j = 0; j < (1u << z); j++) {
-
+        if (!flag) {
+          printf("Se esta calculando la clave publica WOTS de la hoja %d\n", j);
+        }
+        printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
         adrs_set_key_pair_address(ctx, i);
         printf("Se establece el campo Key Pair Addres de la estructura ADDR.\n");
         print_addr(ctx);
@@ -228,23 +236,39 @@ static void xmss_node(  slh_ctx_t *ctx, uint8_t *node,
         for (k = 0; k < len; k++) {
             adrs_set_chain_address(ctx, k);
             printf("Se establece el campo Chain Address de la estructura ADDR.\n");
+            if (!flag) {
+                  printf("Se va a calcular el par sk_%d-pk_%d\n", k, k);
+            }
+            printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
             print_addr(ctx);
             prm->wots_chain(ctx, sk, 15);   //  w-1 =  (1 << prm->lg_w) - 1;
             sk += n;
         }
+        if (!flag) {
+            printf("Se calcula PK_%d = Tlen(pk_0|pk_1|...|pk_len-1)\n",j);
+        }
+        printf("Se establece el campo TYPE a WOTS_PK de la estructura ADDR.\n");
+        printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
         adrs_set_type_and_clear_not_kp(ctx, ADRS_WOTS_PK);
         h0 = p >= 0 ? h[p] : node;
         p++;
         prm->h_t(ctx, h0, tmp, len * n);
+        if (!flag) {
+        
+            kat_hex("pk", h0, prm->n);
+        }
 
         //  this xmss_node() implementation is non-recursive
         for (k = 0; (j >> k) & 1; k++) {
             adrs_set_type_and_clear(ctx, ADRS_TREE);
             adrs_set_tree_height(ctx, k + 1);
             adrs_set_tree_index(ctx, i >> (k + 1));
+            printf("Se esta calculando H_%d%d\n", rev8_be32(ctx->adrs->u32[6]), adrs_get_tree_index(ctx));
+            printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
             p--;
             h0 = p >= 1 ? h[p - 1] : node;
             prm->h_h(ctx, h0, h0, h[p]);
+            kat_hex("H", h0, ctx->prm->n);
         }
         i++;        //  advance index
     }
@@ -268,7 +292,7 @@ static size_t xmss_sign(slh_ctx_t *ctx, uint8_t *sx, const uint8_t *m,
 
     for (j = 0; j < prm->hp; j++) {
         k = (idx >> j) ^ 1;
-        xmss_node(ctx, auth, k, j);
+        xmss_node(ctx, auth, k, j, 1);
         auth += n;
     }
     sx_sz += prm->hp * n;
@@ -403,6 +427,7 @@ static void fors_node(  slh_ctx_t *ctx, uint8_t *node,
 
         //  fors_SKgen() + hash
         adrs_set_tree_index(ctx, i);
+        printf("El indice del nodo, en el nivel 0, del camino de autenticacion calculado actualmente es %d\n", adrs_get_tree_index(ctx));
         h0 = p >= 0 ? h[p] : node;
         p++;
         prm->fors_hash(ctx, h0, 1);
@@ -411,6 +436,7 @@ static void fors_node(  slh_ctx_t *ctx, uint8_t *node,
         for (k = 0; (j >> k) & 1; k++) {
             adrs_set_tree_height(ctx, k + 1);
             adrs_set_tree_index(ctx, i >> (k + 1));
+            printf("El indice del nodo, del nivel %d, del camino de autenticacion calculado actualmente es %d\n", rev8_be32(ctx->adrs->u32[6]),adrs_get_tree_index(ctx));
             p--;
             h0 = p > 0 ? h[p - 1] : node;
             prm->h_h(ctx, h0, h0, h[p]);
@@ -431,18 +457,28 @@ static size_t fors_sign(slh_ctx_t *ctx, uint8_t *sf, const uint8_t *md)
     size_t  n = prm->n;
 
     assert(SLH_MAX_K >= prm->k);
+    printf("Se calculan los k indices de 12 bits que forman md =[m_0,...,m_k-1]\n");
+    printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
     base_2b(vi, md, prm->a, prm->k);
 
     for (i = 0; i < prm->k; i++) {
-
+        printf("Se está calculando el componente de la firma sig_%d = [sk_%d_m_%d,AUTH_%d_m_%d]\n", i, i, i, i, i);
+        printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
         //  fors_SKgen()
+        printf("Se establece el campo tree index de la estructura ADDR\n");
+        printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
         adrs_set_tree_index(ctx, (i << prm->a) + vi[i]);
+        printf("El nodo al que apunta m_%d es: %d\n", i, adrs_get_tree_index(ctx));
         prm->fors_hash(ctx, sf, 0);
+        kat_hex("sk_i", sf, prm->n);
         sf += n;
-
+        printf("Se va a proceder a calcular el camino de autenticacion AUTH_%d_m_%d\n", i, i);
+        printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
         for (j = 0; j < prm->a; j++) {
+            printf("Se esta calculando el nodo del camino de autenticación del arbol %d en el nivel %d\n", i, j);
             s = (vi[i] >> j) ^ 1;
             fors_node(  ctx, sf, (i << (prm->a - j)) + s, j);
+            kat_hex("El nodo es", sf, prm->n); 
             sf += n;
         }
     }
@@ -529,6 +565,7 @@ int slh_keygen(uint8_t *pk, uint8_t *sk,
     printf("--------------------------------------------------------------\n");
     printf("------Se generan SK.SEED, SK.PRF y PK.SEED usando el DBRG-----\n");
     printf("--------------------------------------------------------------\n\n");
+    printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
     rbg(sk, 3 * n);                     //  SK.seed || SK.prf || PK.seed
     kat_hex("SK.SEED", sk, prm->n);
     kat_hex("SK.PRF", sk + 1*prm->n, prm->n);
@@ -543,11 +580,15 @@ int slh_keygen(uint8_t *pk, uint8_t *sk,
     printf("--------------------------------------------------------------\n");
     printf("--------------------Generacion de PK.ROOT---------------------\n");
     printf("--------------------------------------------------------------\n\n");
-
+    printf("--------------------------------------------------------------\n");
+    printf("------------Inicializacion de la estructura ADDRS-------------\n");
+    printf("--------------------------------------------------------------\n\n");
+    printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
     adrs_zero(&ctx);
     adrs_set_layer_address(&ctx, prm->d - 1);
     print_addr(&ctx);
-    xmss_node(&ctx, pk_root, 0, prm->hp);
+    xmss_node(&ctx, pk_root, 0, prm->hp, 0);
+    printf("--------------------------------------------------------------\n\n");
 
     kat_hex("PK.ROOT", pk_root, prm->n);
     //  fill pk_root
@@ -589,7 +630,13 @@ size_t slh_do_sign( slh_ctx_t *ctx, uint8_t *sig, const uint8_t *digest)
     uint8_t pk_fors[SLH_MAX_N];
     size_t sig_sz;
 
+    printf("Se calcula md, idx_tree e idx_leaf.\n");
+    printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
     split_digest(&i_tree, &i_leaf, digest, ctx->prm);
+    printf("idx_tree = %lu \nidx_leaf = %lu\n", i_tree, i_leaf);
+    // kat_hex("idx_tree", digest+((ctx->prm->k * ctx->prm->a)/8), (ctx->prm->h - ctx->prm->h/ctx->prm->d)/8 + 1);
+    // kat_hex("idx_leaf", digest+(((ctx->prm->k * ctx->prm->a)/8)+1 + (ctx->prm->h - ctx->prm->h/ctx->prm->d)/8), (ctx->prm->h/ctx->prm->d)/8 + 1);
+    kat_hex("md", md, (ctx->prm->k * ctx->prm->a)/8);
 
     adrs_zero(ctx);
     adrs_set_tree_address(ctx, i_tree);
@@ -597,7 +644,10 @@ size_t slh_do_sign( slh_ctx_t *ctx, uint8_t *sig, const uint8_t *digest)
     adrs_set_key_pair_address(ctx, i_leaf);
 
     //  SIG_FORS
+    printf("Se va a proceder a realizar la firma FORS de md\n"); 
+    printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
     sig_sz  = fors_sign(ctx, sig, md);
+    printf("Se va a proceder a obtener la clave publica FORS, a partir de la firma FORS previa.\n Esta clave publica sera la que se firme usando el hiperarbol de SLH-DSA\n");
     fors_pk_from_sig(ctx, pk_fors, sig, md);
 
     //  SIG_HT
@@ -623,12 +673,21 @@ size_t slh_sign(uint8_t *sig, const uint8_t *m, size_t m_sz,
 #else
     rbg(opt_rand, prm->n);
 #endif
-
+    printf("Se va a firmar un mensaje de longitud %lu.\n", m_sz);
+    kat_hex("Msg", m, m_sz);
+    printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
     //  randomized hashing; R
     uint8_t *r  = sig;
     size_t  sig_sz = prm->n;
+    printf("Se calcula el Randomizer R.\n");
+    printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
     prm->prf_msg(&ctx, r, opt_rand, m, m_sz);
+    kat_hex("R", r, sig_sz);
+    printf("Se calcula el Digest .\n");
+    printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
     prm->h_msg(&ctx, digest, r, m, m_sz);
+    kat_hex("Digest", digest, prm->m);
+
 
     //  create FORS and HT signature parts
     sig_sz += slh_do_sign(&ctx, sig + sig_sz, digest);

@@ -10,7 +10,6 @@
 #include "slh_param.h"
 #include <assert.h>
 #include <stdio.h>
-#include <math.h>
 
 static void kat_hex(const char *label,
                     const uint8_t *x, size_t xlen)
@@ -499,31 +498,44 @@ static void fors_pk_from_sig(   slh_ctx_t *ctx, uint8_t *pk,
     uint8_t *node;
     size_t  n = prm->n;
 
+    printf("Se calculan los indices de md\n");
+    printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
+
     base_2b(vi, md, prm->a, prm->k);
 
     node = root;
     for (i = 0; i < prm->k; i++) {
-
+        printf("Se establece el campo tree_heigh de ADDR a 0, ya que se esta comenzado a calcular pk_%d\n", i);
+        printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
         adrs_set_tree_height(ctx, 0);
 
         idx = (i << prm->a) + vi[i];
+        printf("Se calcula el indice al que apunta m_%d y se establece el campo tree_index de ADDR\n",i);
+        printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
         adrs_set_tree_index(ctx, idx);
-
+        printf("Se calcula F(...,sk_%d), siendo sk_%d el nodo %d del nivel 0 del arbol\n",i,i,adrs_get_tree_index(ctx));
+        printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
         prm->h_f(ctx, node, sf);
+        kat_hex("F(...,sk_i)", node, prm->n);
         sf += n;
-
+        printf("Se utiliza un bucle for para calcular la raiz del arbol xmss (del esquema FORS) a partir de la firma\n");
         for (j = 0; j < prm->a; j++) {
-
+            printf("Se establecen los campos tree_height y tree_index de ADDR\n");
+            printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
             adrs_set_tree_height(ctx, j + 1);
             adrs_set_tree_index(ctx, idx >> (j + 1));
-
+            printf("Se va a calcular el nodo %d del nivel %d del arbol %d\n", adrs_get_tree_index(ctx), j+1, i);
+            printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
             if (((vi[i] >> j) & 1) == 0) {
                 prm->h_h(ctx, node, node, sf);
+                kat_hex("H(node(0)||auth(j))", node,prm->n);
             } else {
                 prm->h_h(ctx, node, sf, node);
+                kat_hex("H(auth(j)||node(0))", node,prm->n);
             }
             sf += n;
         }
+        kat_hex("La clave publica FORS pk_i", node, prm->n);
         node += n;
     }
 
@@ -648,6 +660,7 @@ size_t slh_do_sign( slh_ctx_t *ctx, uint8_t *sig, const uint8_t *digest)
     printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
     sig_sz  = fors_sign(ctx, sig, md);
     printf("Se va a proceder a obtener la clave publica FORS, a partir de la firma FORS previa.\n Esta clave publica sera la que se firme usando el hiperarbol de SLH-DSA\n");
+    printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
     fors_pk_from_sig(ctx, pk_fors, sig, md);
 
     //  SIG_HT

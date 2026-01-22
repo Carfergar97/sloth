@@ -351,6 +351,8 @@ static size_t ht_sign(  slh_ctx_t *ctx, uint8_t *sh, uint8_t *m,
 
     adrs_zero(ctx);
     adrs_set_tree_address(ctx, i_tree);
+    printf("Se firma la clave publica FORS con la hoja %d del arbol %lu del nivel 0 del hiperarbol\n",i_leaf, i_tree);
+    printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
     sx_sz = xmss_sign(ctx, sh, m, i_leaf);
 
     for (j = 1; j < prm->d; j++) {
@@ -665,6 +667,8 @@ size_t slh_do_sign( slh_ctx_t *ctx, uint8_t *sig, const uint8_t *digest)
 
     //  SIG_HT
     sig +=  sig_sz;
+    printf("Se genera el resto de la firma mediante la firma de la clave publica FORS usando el hiperarbol\n");
+    printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
     sig_sz  += ht_sign(ctx, sig, pk_fors, i_tree, i_leaf);
 
     return sig_sz;

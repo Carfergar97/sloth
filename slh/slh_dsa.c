@@ -9,7 +9,11 @@
 #include "slh_adrs.h"
 #include "slh_param.h"
 #include <assert.h>
+#include <stdint.h>
 #include <stdio.h>
+
+
+uint8_t buffer[512] = {0}; // Buffer used to print debug information 
 
 static void kat_hex(const char *label,
                     const uint8_t *x, size_t xlen)
@@ -288,17 +292,26 @@ static size_t xmss_sign(slh_ctx_t *ctx, uint8_t *sx, const uint8_t *m,
 
     sx_sz = get_len(prm) * n;
     auth = sx + sx_sz;
-
+    printf("Se procede a determinar el camino de autenticacion para la hoja %d\n", idx);
+    printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
     for (j = 0; j < prm->hp; j++) {
         k = (idx >> j) ^ 1;
+        printf("Se va a proceder a calcular el nodo %d del nivel %d del arbol %lu XMSS en el nivel %d del hiperarbol.\n",k, j, rev8_be64(*((uint64_t *)(ctx->adrs->u32 + 2))), rev8_be32(ctx->adrs->u32[0]));
+        printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
         xmss_node(ctx, auth, k, j, 1);
+        sprintf(buffer, "El nodo n_%d_%d es ", j, k);
+        kat_hex(buffer, auth, prm->n);
         auth += n;
     }
     sx_sz += prm->hp * n;
 
     adrs_set_type_and_clear_not_kp(ctx, ADRS_WOTS_HASH);
     adrs_set_key_pair_address(ctx, idx);
+    printf("Se procede a calcular la firma WOTS usando la hoja %d del arbol %d del nivel %d del hiperarbol", idx, adrs_get_tree_index(ctx), rev8_be32(ctx->adrs->u32[0]));
+    printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
     wots_sign(ctx, sx, m);
+    sprintf(buffer, "La firma WOTS usando la hoja %d del arbol %d del nivel %d del hiperarbol es", idx, adrs_get_tree_index(ctx), rev8_be32(ctx->adrs->u32[0]));
+    kat_hex(buffer, sx, get_len(prm) * n);
 
     return sx_sz;
 }
@@ -315,26 +328,38 @@ static void xmss_pk_from_sig(   slh_ctx_t *ctx, uint8_t *root, uint32_t idx,
     const uint8_t *auth;
     size_t n = prm->n;
 
+    printf("Se establece el campo type de ADDR a WOTS_HASH, ya que se va a calcular la clave publica WOTS a partir de la firma WOTS");
+    printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
     adrs_set_type_and_clear_not_kp(ctx, ADRS_WOTS_HASH);
     adrs_set_key_pair_address(ctx, idx);
-
+    printf("Se va a proceder a calcular la clave publica pk_%d del esquema WOTS empleado en la capa 0 del arbol XMSS", idx);
+    printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
     wots_pk_from_sig(ctx, root, sig, m);
+    sprintf(buffer, "La clave publica WOTS pk_%d=Tlen[pk_0,...,pl_len-1]", idx);
+    kat_hex(buffer, root, prm->n);
     adrs_set_type_and_clear(ctx, ADRS_TREE);
 
     auth = sig + (get_len(prm) * n);
 
     for (k = 0; k < prm->hp; k++) {
-
+        printf("Se establecen los campos tree_height y tree_index de ADDR\n");
+        printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
         adrs_set_tree_height(ctx, k + 1);
         adrs_set_tree_index(ctx, idx >> (k + 1));
-
+        printf("Se va a calcular el nodo %d del nivel %d\n", adrs_get_tree_index(ctx), k+1);
+        printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
         if (((idx >> k) & 1) == 0) {
             prm->h_h(ctx, root, root, auth);
+            kat_hex("H(node(0)||auth(k))", root,prm->n);
         } else {
             prm->h_h(ctx, root, auth, root);
+            kat_hex("H(node(0)||auth(k))", root,prm->n);
         }
-        auth += n;
+                auth += n;
     }
+    sprintf(buffer, "La clave publica del arbol %lu del nivel %d es ", rev8_be64(*((uint64_t *)(ctx->adrs->u32 + 2))), rev8_be32(ctx->adrs->u32[0]));
+    kat_hex(buffer, root, prm->n);
+
 }
 
 
@@ -354,16 +379,24 @@ static size_t ht_sign(  slh_ctx_t *ctx, uint8_t *sh, uint8_t *m,
     printf("Se firma la clave publica FORS con la hoja %d del arbol %lu del nivel 0 del hiperarbol\n",i_leaf, i_tree);
     printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
     sx_sz = xmss_sign(ctx, sh, m, i_leaf);
-
+    kat_hex("La firma de la clave publica FORS", sh, (get_len(prm)+ prm->hp)*prm->n); 
+    printf("Se comienza a realizar la firma de las raices de los arboles XMSS con el siguiente arbol del hiperarbol\n");
+    printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
     for (j = 1; j < prm->d; j++) {
+        printf("Se obtiene la clave publica del arbol XMSS(tree_index = %lu) del nivel %d a partir de la firma generada\n", i_tree, j-1);    
+        printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
         xmss_pk_from_sig(ctx, m, i_leaf, sh, m);
         sh += sx_sz;
-
+        printf("Se calculan los indices del arbol y de la hoja con la que se va a firmar la clave publica del arbol %lu del nivel %d\n", i_tree, j-1);
+        printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
         i_leaf = i_tree & ((1 << prm->hp) - 1);
         i_tree >>= prm->hp;
+        printf("La clave publica del nivel %d se firmara con la hoja %d del arbol %lu\n", j-1, i_leaf, i_tree);
         adrs_set_layer_address(ctx, j);
         adrs_set_tree_address(ctx, i_tree);
         xmss_sign( ctx, sh, m, i_leaf);
+        sprintf(buffer, "La firma de la clave publica del arbol XMSS del nivel %d, con la hoja %d del arbol %lu del nivel %d, es",j-1, i_leaf, i_tree,j );
+        kat_hex(buffer, sh, (get_len(prm)+ prm->hp)*prm->n);
     }
 
     return sx_sz * prm->d;
@@ -647,7 +680,7 @@ size_t slh_do_sign( slh_ctx_t *ctx, uint8_t *sig, const uint8_t *digest)
     printf("Se calcula md, idx_tree e idx_leaf.\n");
     printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
     split_digest(&i_tree, &i_leaf, digest, ctx->prm);
-    printf("idx_tree = %lu \nidx_leaf = %lu\n", i_tree, i_leaf);
+    printf("idx_tree = %lu \nidx_leaf = %d\n", i_tree, i_leaf);
     // kat_hex("idx_tree", digest+((ctx->prm->k * ctx->prm->a)/8), (ctx->prm->h - ctx->prm->h/ctx->prm->d)/8 + 1);
     // kat_hex("idx_leaf", digest+(((ctx->prm->k * ctx->prm->a)/8)+1 + (ctx->prm->h - ctx->prm->h/ctx->prm->d)/8), (ctx->prm->h/ctx->prm->d)/8 + 1);
     kat_hex("md", md, (ctx->prm->k * ctx->prm->a)/8);

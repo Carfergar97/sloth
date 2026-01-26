@@ -3,6 +3,7 @@
 
 //  === Portable C code: Functions for instantiation of SLH-DSA with SHAKE
 
+#include "plat_local.h"
 #ifndef SLOTH_KECCAK
 
 #include "slh_ctx.h"
@@ -189,7 +190,9 @@ static void shake_chain( slh_ctx_t *ctx, uint8_t *tmp, const uint8_t *x,
             memcpy(ks + h, ks, n);          //  chaining
         }
         memcpy(ks, ctx->pk_seed, n);        //  PK.seed
+        FIPS_REF(6, 7, "Se incrementa el campo HASH_ADDRES de la estructura ADDR");
         adrs_set_hash_address(ctx, i + j);  //  address
+        print_addr(ctx);
         memcpy(ks + n8, (const uint8_t *) ctx->adrs->u8, 32);
 
         //  padding
@@ -212,19 +215,24 @@ static void shake_chain( slh_ctx_t *ctx, uint8_t *tmp, const uint8_t *x,
 static void shake_wots_chain( slh_ctx_t *ctx, uint8_t *tmp, uint32_t s)
 {
     //  PRF secret key
+    FIPS_REF(6, 2, "Se establece el campo TYPE de ADDRS a WOTS_PRF.");
     adrs_set_type(ctx, ADRS_WOTS_PRF);
-    printf("Se establece el campo TYPE a WOTS_PRF de la estructura ADDR.\n");
+    FIPS_REF(6, 2, "Se establece el campo HASH_ADDRES a 0 (Esto seria el clear de la funcion setTypeAndClear de la especificacion)");
     adrs_set_tree_index(ctx, 0);
-    printf("Se establece el campo hash address a 0 de la estructura ADDR.\n");
     print_addr(ctx);
+    FIPS_REF(6, 6, "Se calcula sk_i = PRF(...)");
     shake_prf(ctx, tmp);
-    kat_hex("ski", tmp, ctx->prm->n);
+    sprintf(dbg_buffer, "sk_%d", rev8_be32(ctx->adrs->u32[6]));
+    kat_hex(dbg_buffer, tmp, ctx->prm->n);
 
     //  chain
+    FIPS_REF(9, 2, "Se establece el campo TYPE de ADDR a WOTS_HASH (En el codigo es diferente a la especificacion)");
     adrs_set_type(ctx, ADRS_WOTS_HASH);
-    printf("Se establece el campo TYPE a WOTS_HASH de la estructura ADDR.\n");
+    print_addr(ctx);
+    FIPS_REF(6, 8, "Se calcula pk_i = chain(...,sk_i)");
     shake_chain( ctx, tmp, tmp, 0, s);
-    kat_hex("pki", tmp, ctx->prm->n);
+    sprintf(dbg_buffer, "pk_%d", rev8_be32(ctx->adrs->u32[6]));
+    kat_hex(dbg_buffer, tmp, ctx->prm->n);
 }
 
 //  Combination FORS PRF + F (if s == 1)

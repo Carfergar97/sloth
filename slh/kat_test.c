@@ -102,12 +102,12 @@ int kat_test(const slh_param_t *iut, int katnum)
         printf("**************************************************************\n");
         printf("*******************Key Generation Process*********************\n");
         printf("**************************************************************\n\n");
-        printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
         slh_keygen(pk, sk, &iut_randombytes, iut);
 
         printf("**************************************************************\n");
         printf("**************************************************************\n\n");
-
+        kat_hex(stdout, "pk", pk, pk_sz);
+        kat_hex(stdout, "sk", sk, sk_sz);
         kat_hex(fh, "pk", pk, pk_sz);
         kat_hex(fh, "sk", sk, sk_sz);
 

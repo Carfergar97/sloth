@@ -224,55 +224,61 @@ static void xmss_node(  slh_ctx_t *ctx, uint8_t *node,
     p = -1;
     i <<= z;
     if (!flag) {
-      printf("Se comienza a calcular las claves publicas de las hojas del arbol xmss en la capa %d.\n\n", prm->d - 1);
+      LOG("Se comienza a calcular las claves publicas (WOTS) de las hojas del arbol xmss en la capa %d", prm->d - 1);
     }
     for (j = 0; j < (1u << z); j++) {
         if (!flag) {
-          printf("Se esta calculando la clave publica WOTS de la hoja %d\n", j);
+          LOG("Se esta calculando la clave publica WOTS de la hoja %d", j);
         }
-        printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
         adrs_set_key_pair_address(ctx, i);
-        printf("Se establece el campo Key Pair Addres de la estructura ADDR.\n");
+        FIPS_REF(9, 3, "Se establece el campo Key Pair Address de la estructura ADDR.");
         print_addr(ctx);
         //  === Generate a WOTS+ public key.
         //  Algorithm 5: wots_PKgen(SK.seed, PK.seed, ADRS)
         sk  = tmp;
+        FIPS_REF(6, 4, "");
         for (k = 0; k < len; k++) {
+            FIPS_REF(6, 5, "Se establece el campo Chain Address de la estructura ADDR.");
             adrs_set_chain_address(ctx, k);
-            printf("Se establece el campo Chain Address de la estructura ADDR.\n");
             if (!flag) {
-                  printf("Se va a calcular el par sk_%d-pk_%d\n", k, k);
+                  LOG("Se va a generar el par sk_%d-pk_%d (WOTS)", k, k);
             }
-            printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
             print_addr(ctx);
+            FIPS_REF(6, 8, "Se procede a calcular sk_i= PRF(...) y pk_I = chain(...,sk_i)");
             prm->wots_chain(ctx, sk, 15);   //  w-1 =  (1 << prm->lg_w) - 1;
             sk += n;
         }
-        if (!flag) {
-            printf("Se calcula PK_%d = Tlen(pk_0|pk_1|...|pk_len-1)\n",j);
-        }
-        printf("Se establece el campo TYPE a WOTS_PK de la estructura ADDR.\n");
-        printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
+        
+        FIPS_REF(6, 11, "Se establece el campo TYPE de ADDR a WOTS_PRF");
         adrs_set_type_and_clear_not_kp(ctx, ADRS_WOTS_PK);
+        print_addr(ctx);
         h0 = p >= 0 ? h[p] : node;
         p++;
+        if (!flag) {
+            FIPS_REF(6, 13, "Se calcula la comprension de las claves publicas usando Tlen");
+            LOG("Se calcula PK_%d = Tlen(pk_0||...||pk_{len-1})",j);
+        }
         prm->h_t(ctx, h0, tmp, len * n);
         if (!flag) {
-        
-            kat_hex("pk", h0, prm->n);
+            sprintf(buffer, "PK_%d", j); 
+            kat_hex(buffer, h0, prm->n);
         }
 
         //  this xmss_node() implementation is non-recursive
         for (k = 0; (j >> k) & 1; k++) {
+            FIPS_REF(9, 8, "Se establece el campo TYPE de ADDR a TREE");
             adrs_set_type_and_clear(ctx, ADRS_TREE);
+            FIPS_REF(9, 9, "Se actualiza el campo TREE_HEIGHT de ADDR");
             adrs_set_tree_height(ctx, k + 1);
+            FIPS_REF(9, 10, "Se actualiza el campo TREE_HEIGHT de ADDR");
             adrs_set_tree_index(ctx, i >> (k + 1));
-            printf("Se esta calculando H_%d%d\n", rev8_be32(ctx->adrs->u32[6]), adrs_get_tree_index(ctx));
-            printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
+            print_addr(ctx);
+            LOG("Se esta calculando H_%d%d\n", rev8_be32(ctx->adrs->u32[6]), adrs_get_tree_index(ctx));
             p--;
             h0 = p >= 1 ? h[p - 1] : node;
             prm->h_h(ctx, h0, h0, h[p]);
-            kat_hex("H", h0, ctx->prm->n);
+            sprintf(buffer, "H_%d%d", rev8_be32(ctx->adrs->u32[6]), adrs_get_tree_index(ctx));
+            kat_hex(buffer, h0, ctx->prm->n);
         }
         i++;        //  advance index
     }
@@ -631,13 +637,12 @@ int slh_keygen(uint8_t *pk, uint8_t *sk,
     printf("--------------------------------------------------------------\n");
     printf("------------Inicializacion de la estructura ADDRS-------------\n");
     printf("--------------------------------------------------------------\n\n");
-    printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
+    FIPS_REF(18, 0, "Se inicializa la estructutra ADDR");
     adrs_zero(&ctx);
     adrs_set_layer_address(&ctx, prm->d - 1);
     print_addr(&ctx);
     xmss_node(&ctx, pk_root, 0, prm->hp, 0);
     printf("--------------------------------------------------------------\n\n");
-
     kat_hex("PK.ROOT", pk_root, prm->n);
     //  fill pk_root
     memcpy(sk + 3 * n, pk_root, n);

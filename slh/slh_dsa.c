@@ -32,7 +32,7 @@ static void print_addr(slh_ctx_t *ctx){
   printf("ADDR:\n");
   printf("----------------------\n");
   printf("|Layer address: %d   \n",rev8_be32(ctx->adrs->u32[0]));
-  printf("|Tree address: %d   \n",rev8_be32(ctx->adrs->u32[1]));
+  printf("|Tree address: %lu   \n",rev8_be64(*((uint64_t*)(ctx->adrs->u32 + 2))));
   printf("|Type: %d   \n",rev8_be32(ctx->adrs->u32[4]));
   printf("|Key pair address: %d   \n",rev8_be32(ctx->adrs->u32[5]));
   printf("|Chain address: %d   \n",rev8_be32(ctx->adrs->u32[6]));

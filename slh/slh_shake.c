@@ -10,6 +10,11 @@
 #include "slh_adrs.h"
 #include <stdio.h>
 
+#define LOG(fmt, ...) printf("[%s->%s:%d]: "fmt". \n", __FILE__, __FUNCTION__, __LINE__, ##__VA_ARGS__)
+#define FIPS_REF(Alg, Line, Comment) printf("[%s->%s:%d]: FIPS205: Algorithm: %d, Line:%d. %s \n",__FILE__, __FUNCTION__, __LINE__, Alg, Line, Comment)
+
+char dbg_buffer[512] = {0};
+
 static void kat_hex(const char *label,
                     const uint8_t *x, size_t xlen)
 {

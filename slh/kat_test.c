@@ -127,12 +127,20 @@ int kat_test(const slh_param_t *iut, int katnum)
         kat_hex(fh, "sm", sm, sm_sz);
         fprintf(fh, "\n");
         assert(sm_sz == sig_sz + msg_sz);
-
+        printf("**************************************************************\n");
+        printf("****************Digital Signature Verification****************\n");
+        printf("**************************************************************\n\n");
         if (!slh_verify(sm + sig_sz, msg_sz, sm, pk, iut)) {
             fail++;
             fprintf(stderr, "[FAIL] slh_verify() fails.\n");
         }
+        printf("**************************************************************\n");
+        printf("**************************************************************\n\n");
 
+        printf("**************************************************************\n");
+        printf("****************Digital Signature Verification****************\n");
+        printf("**************************(Forgery)***************************\n");
+        printf("**************************************************************\n\n");
         //  flip random bit
         uint32_t xbit = ((uint32_t) seed[4]) +
                         (((uint32_t) seed[5]) <<  8) +
@@ -144,6 +152,8 @@ int kat_test(const slh_param_t *iut, int katnum)
             fail++;
             fprintf(stderr, "[FAIL] slh_verify() forgery bit= %u.\n", xbit);
         }
+        printf("**************************************************************\n");
+        printf("**************************************************************\n\n");
     }
     fclose(fh);
 

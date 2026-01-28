@@ -18,7 +18,7 @@
 #endif
 
 #define LOG(fmt, ...) printf("[%s->%s:%d]: "fmt". \n", __FILE__, __FUNCTION__, __LINE__, ##__VA_ARGS__)
-#define FIPS_REF(Alg, Line) printf("[%s->%s:%d]: FIPS205: Algorithm: %d, Line:%d. \n",__FILE__, __FUNCTION__, __LINE__, Alg, Line)
+#define FIPS_REF(Alg, Line, Comment) printf("[%s->%s:%d]: FIPS205: Algorithm: %d, Line:%d. %s \n",__FILE__, __FUNCTION__, __LINE__, Alg, Line, Comment)
 
 //  fake test drbg state
 aes256_ctr_drbg_t kat_drbg, iut_drbg;// kat_drbg es utilizado para la generación de valores pseudoaleatorios del test. 

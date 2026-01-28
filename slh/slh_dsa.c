@@ -254,10 +254,8 @@ static void xmss_node(  slh_ctx_t *ctx, uint8_t *node,
         print_addr(ctx);
         h0 = p >= 0 ? h[p] : node;
         p++;
-        if (!flag) {
-            FIPS_REF(6, 13, "Se calcula la comprension de las claves publicas usando Tlen");
-            LOG("Se calcula PK_%d = Tlen(pk_0||...||pk_{len-1})",j);
-        }
+        FIPS_REF(6, 13, "Se calcula la comprension de las claves publicas usando Tlen");
+        LOG("Se calcula PK_%d = Tlen(pk_0||...||pk_{len-1})",j);
         prm->h_t(ctx, h0, tmp, len * n);
         if (!flag) {
             sprintf(buffer, "PK_%d", j); 
@@ -299,12 +297,12 @@ static size_t xmss_sign(slh_ctx_t *ctx, uint8_t *sx, const uint8_t *m,
 
     sx_sz = get_len(prm) * n;
     auth = sx + sx_sz;
-    printf("Se procede a determinar el camino de autenticacion para la hoja %d\n", idx);
-    printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
+    sprintf(buffer,"Se procede a determinar el camino de autenticacion para la hoja %d\n", idx);
+    FIPS_REF(10, 1, buffer);
     for (j = 0; j < prm->hp; j++) {
         k = (idx >> j) ^ 1;
-        printf("Se va a proceder a calcular el nodo %d del nivel %d del arbol %lu XMSS en el nivel %d del hiperarbol.\n",k, j, rev8_be64(*((uint64_t *)(ctx->adrs->u32 + 2))), rev8_be32(ctx->adrs->u32[0]));
-        printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
+        sprintf(buffer,"Se va a proceder a calcular el nodo %d del nivel %d del arbol %lu XMSS en el nivel %d del hiperarbol.\n",k, j, rev8_be64(*((uint64_t *)(ctx->adrs->u32 + 2))), rev8_be32(ctx->adrs->u32[0]));
+        FIPS_REF(10, 3, buffer);
         xmss_node(ctx, auth, k, j, 1);
         sprintf(buffer, "El nodo n_%d_%d es ", j, k);
         kat_hex(buffer, auth, prm->n);
@@ -314,8 +312,8 @@ static size_t xmss_sign(slh_ctx_t *ctx, uint8_t *sx, const uint8_t *m,
 
     adrs_set_type_and_clear_not_kp(ctx, ADRS_WOTS_HASH);
     adrs_set_key_pair_address(ctx, idx);
-    printf("Se procede a calcular la firma WOTS usando la hoja %d del arbol %d del nivel %d del hiperarbol", idx, adrs_get_tree_index(ctx), rev8_be32(ctx->adrs->u32[0]));
-    printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
+    sprintf(buffer,"Se procede a calcular la firma WOTS usando la hoja %d del arbol %d del nivel %d del hiperarbol", idx, adrs_get_tree_index(ctx), rev8_be32(ctx->adrs->u32[0]));
+    FIPS_REF(10, 7, buffer);
     wots_sign(ctx, sx, m);
     sprintf(buffer, "La firma WOTS usando la hoja %d del arbol %d del nivel %d del hiperarbol es", idx, adrs_get_tree_index(ctx), rev8_be32(ctx->adrs->u32[0]));
     kat_hex(buffer, sx, get_len(prm) * n);
@@ -381,26 +379,32 @@ static size_t ht_sign(  slh_ctx_t *ctx, uint8_t *sh, uint8_t *m,
     uint32_t j;
     size_t sx_sz;
 
+    FIPS_REF(12, 2, "Se establece el campo TREE_ADDRESS de la estructura ADDR con la dirección del arbol que contiene la hoja con la que se firmara la clave publica FORS.");
     adrs_zero(ctx);
     adrs_set_tree_address(ctx, i_tree);
-    printf("Se firma la clave publica FORS con la hoja %d del arbol %lu del nivel 0 del hiperarbol\n",i_leaf, i_tree);
-    printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
+    sprintf(buffer,"Se firma la clave publica FORS con la hoja %d del arbol %lu del nivel 0 del hiperarbol",i_leaf, i_tree);
+    FIPS_REF(12, 3, buffer);
     sx_sz = xmss_sign(ctx, sh, m, i_leaf);
     kat_hex("La firma de la clave publica FORS", sh, (get_len(prm)+ prm->hp)*prm->n); 
-    printf("Se comienza a realizar la firma de las raices de los arboles XMSS con el siguiente arbol del hiperarbol\n");
-    printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
+    FIPS_REF(12, 6, "Se comienza el a realizar la firma de las raices de los arboles XMSS con el siguiente arbol del hiperarbol");
     for (j = 1; j < prm->d; j++) {
-        printf("Se obtiene la clave publica del arbol XMSS(tree_index = %lu) del nivel %d a partir de la firma generada\n", i_tree, j-1);    
-        printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
+        sprintf(buffer,"Se obtiene la clave publica del arbol XMSS(tree_index = %lu) del nivel %d a partir de la firma generada\n", i_tree, j-1);    
+        FIPS_REF(12, 14, buffer);
         xmss_pk_from_sig(ctx, m, i_leaf, sh, m);
         sh += sx_sz;
-        printf("Se calculan los indices del arbol y de la hoja con la que se va a firmar la clave publica del arbol %lu del nivel %d\n", i_tree, j-1);
-        printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
+        sprintf(buffer,"Se calcula el indice de la hoja con la que se va a firmar la clave publica del arbol %lu del nivel %d\n", i_tree, j-1);
+        FIPS_REF(12, 7, buffer);
         i_leaf = i_tree & ((1 << prm->hp) - 1);
+        sprintf(buffer,"Se calculan el indice del arbol con la que se va a firmar la clave publica del arbol %lu del nivel %d\n", i_tree, j-1);
+        FIPS_REF(12, 8, buffer);
         i_tree >>= prm->hp;
-        printf("La clave publica del nivel %d se firmara con la hoja %d del arbol %lu\n", j-1, i_leaf, i_tree);
+        LOG("La clave publica del nivel %d se firmara con la hoja %d del arbol %lu\n", j-1, i_leaf, i_tree);
+        FIPS_REF(12, 9, "Se establece el campo LAYER_ADDR de la estructura ADDR");
         adrs_set_layer_address(ctx, j);
+        FIPS_REF(12, 10, "Se establece el campo TREE_ADDR de la estructura ADDR");
         adrs_set_tree_address(ctx, i_tree);
+        sprintf(buffer, "Se firma la clave publica del nivel %d se firmara con la hoja %d del nivel %d", j-1,i_leaf,j);
+        FIPS_REF(12, 11, buffer);
         xmss_sign( ctx, sh, m, i_leaf);
         sprintf(buffer, "La firma de la clave publica del arbol XMSS del nivel %d, con la hoja %d del arbol %lu del nivel %d, es",j-1, i_leaf, i_tree,j );
         kat_hex(buffer, sh, (get_len(prm)+ prm->hp)*prm->n);
@@ -718,8 +722,7 @@ size_t slh_do_sign( slh_ctx_t *ctx, uint8_t *sig, const uint8_t *digest)
 
     //  SIG_HT
     sig +=  sig_sz;
-    printf("Se genera el resto de la firma mediante la firma de la clave publica FORS usando el hiperarbol\n");
-    printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
+    FIPS_REF(19, 17, "Se genera el resto de la firma mediante la firma de la clave publica FORS con el hiperarbol");
     sig_sz  += ht_sign(ctx, sig, pk_fors, i_tree, i_leaf);
 
     return sig_sz;

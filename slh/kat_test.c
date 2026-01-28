@@ -114,7 +114,7 @@ int kat_test(const slh_param_t *iut, int katnum)
         printf("**************************************************************\n");
         printf("*****************Digital Signature Process********************\n");
         printf("**************************************************************\n\n");
-        printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
+        FIPS_REF(19, 0, "Begining of a the digital signature process.");
         sm_sz = slh_sign(sm, msg, msg_sz, sk, &iut_randombytes, iut);
 
         printf("**************************************************************\n");

@@ -473,19 +473,24 @@ static void fors_node(  slh_ctx_t *ctx, uint8_t *node,
 
 
         //  fors_SKgen() + hash
+        FIPS_REF(15, 4, "Se establece el campo TREE_INDEX de la estructura ADDR.");
         adrs_set_tree_index(ctx, i);
-        printf("El indice del nodo, en el nivel 0, del camino de autenticacion calculado actualmente es %d\n", adrs_get_tree_index(ctx));
+        LOG("El indice del nodo, en el nivel 0, del camino de autenticacion calculado actualmente es TREE_INDEX=%d", adrs_get_tree_index(ctx));
         h0 = p >= 0 ? h[p] : node;
         p++;
         prm->fors_hash(ctx, h0, 1);
 
         //  this fors_node() implementation is non-recursive
         for (k = 0; (j >> k) & 1; k++) {
+            FIPS_REF(15, 9, "Se establece el campo TREE_HEIGHT de la estructura ADDR");
             adrs_set_tree_height(ctx, k + 1);
+            FIPS_REF(15, 10, "Se establece el campo TREE_INDEX de la estructura ADDR");
             adrs_set_tree_index(ctx, i >> (k + 1));
-            printf("El indice del nodo, del nivel %d, del camino de autenticacion calculado actualmente es %d\n", rev8_be32(ctx->adrs->u32[6]),adrs_get_tree_index(ctx));
+            LOG("El indice del nodo, del nivel %d, del camino de autenticacion calculado actualmente es %d\n", rev8_be32(ctx->adrs->u32[6]),adrs_get_tree_index(ctx));
             p--;
             h0 = p > 0 ? h[p - 1] : node;
+            sprintf(buffer, "Se esta calculando el nodo H_%d(nivel%d) = H(PK.SEED,ADRS,H_%d(nivel %d)||H_%d(nivel %d))", adrs_get_tree_index(ctx), k+1, adrs_get_tree_index(ctx)*2,k, adrs_get_tree_index(ctx)*2 + 1,k);
+            FIPS_REF(15, 11, buffer);
             prm->h_h(ctx, h0, h0, h[p]);
         }
         i++;        //  advance index
@@ -504,28 +509,30 @@ static size_t fors_sign(slh_ctx_t *ctx, uint8_t *sf, const uint8_t *md)
     size_t  n = prm->n;
 
     assert(SLH_MAX_K >= prm->k);
-    printf("Se calculan los k indices de 12 bits que forman md =[m_0,...,m_k-1]\n");
-    printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
+    FIPS_REF(16, 2, "Se calculan los k indices de 12 (a) bits que forman md = [m_0,...,m_k-1].");
     base_2b(vi, md, prm->a, prm->k);
-
+    FIPS_REF(16, 3, "Se van a calcular las k componentes de la firma FORS.");
+    LOG("Sig_FORS = [(sk_0_m_0,AUTH(0)),...,sk_k-1_m_k-1,AUTH(k-1)]");
     for (i = 0; i < prm->k; i++) {
-        printf("Se está calculando el componente de la firma sig_%d = [sk_%d_m_%d,AUTH_%d_m_%d]\n", i, i, i, i, i);
-        printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
+        LOG("Se comienza a calcular el componente Sig_FORS(%d)=sk_%d_%d,AUTH(%d)",i,i,vi[i],i);
         //  fors_SKgen()
-        printf("Se establece el campo tree index de la estructura ADDR\n");
-        printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
+        FIPS_REF(14, 4, "Se establece el campo TREE_INDEX de la estructura ADDR con la direccion de la hoja con la que se realizara la firma FORS.");
         adrs_set_tree_index(ctx, (i << prm->a) + vi[i]);
-        printf("El nodo al que apunta m_%d es: %d\n", i, adrs_get_tree_index(ctx));
+        LOG("El nodo al que apunta m_%d es: %d\n", i, adrs_get_tree_index(ctx));
         prm->fors_hash(ctx, sf, 0);
-        kat_hex("sk_i", sf, prm->n);
+        sprintf(buffer, "sk_%d", adrs_get_tree_index(ctx));
+        kat_hex(buffer, sf, prm->n);
         sf += n;
-        printf("Se va a proceder a calcular el camino de autenticacion AUTH_%d_m_%d\n", i, i);
-        printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
+        sprintf(buffer, "Se va a proceder a calcular el camino de autenticacion AUTH(%d) para la clave privada FORS sk_%d_%d", i, i, vi[i]);
+        FIPS_REF(16,5,buffer);
         for (j = 0; j < prm->a; j++) {
-            printf("Se esta calculando el nodo del camino de autenticación del arbol %d en el nivel %d\n", i, j);
+            LOG("Se esta calculando el nodo H_%d(Este indice hace referencia al nodo dentro del arbol k. No se corresponde con TREE_INDEX) del camnio de autenticacion del arbol %d en el nivel %d", vi[i]>>j ^ 1, i, j);
+            FIPS_REF(16, 6, "Se determina el indice del siguiente nodo a calcular en el camino de autenticacion.");
             s = (vi[i] >> j) ^ 1;
+            FIPS_REF(16, 7, "Se procede a calcular el siguiente nodo del camino de autenticacion.");
             fors_node(  ctx, sf, (i << (prm->a - j)) + s, j);
-            kat_hex("El nodo es", sf, prm->n); 
+            sprintf(buffer, "H_%d(nivel %d)", (i << (prm->a - j)) + s, j);
+            kat_hex(buffer, sf, prm->n); 
             sf += n;
         }
     }
@@ -546,44 +553,45 @@ static void fors_pk_from_sig(   slh_ctx_t *ctx, uint8_t *pk,
     uint8_t *node;
     size_t  n = prm->n;
 
-    printf("Se calculan los indices de md\n");
-    printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
+    FIPS_REF(17,1,"Se calculan los indices de md.");
 
     base_2b(vi, md, prm->a, prm->k);
 
     node = root;
     for (i = 0; i < prm->k; i++) {
         printf("Se establece el campo tree_heigh de ADDR a 0, ya que se esta comenzado a calcular pk_%d\n", i);
-        printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
+        sprintf(buffer, "Se establece el campo TREE_HEIGHT de ADDR a 0 ya que se va a calcular F=(PK.SEED,ADRS,sk_%d)", i);
+        FIPS_REF(17, 4, buffer);
         adrs_set_tree_height(ctx, 0);
 
         idx = (i << prm->a) + vi[i];
-        printf("Se calcula el indice al que apunta m_%d y se establece el campo tree_index de ADDR\n",i);
-        printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
+        sprintf(buffer, "Se establece el campo TREE_INDEX de la estructura ADDR a %d", idx);
+        FIPS_REF(17,5, buffer);
         adrs_set_tree_index(ctx, idx);
-        printf("Se calcula F(...,sk_%d), siendo sk_%d el nodo %d del nivel 0 del arbol\n",i,i,adrs_get_tree_index(ctx));
-        printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
+        sprintf(buffer, "Se calcula F_%d = (PK.SEED,ADRS,sk_%d_%d)", idx, i, idx);
+        FIPS_REF(17, 6, buffer);
         prm->h_f(ctx, node, sf);
-        kat_hex("F(...,sk_i)", node, prm->n);
         sf += n;
         printf("Se utiliza un bucle for para calcular la raiz del arbol xmss (del esquema FORS) a partir de la firma\n");
+        sprintf(buffer, "Se va a utilizar un bucle for para el calculo de la raiz del arbol %d del esquema FORS",i);
+        FIPS_REF(17, 8, buffer);
         for (j = 0; j < prm->a; j++) {
-            printf("Se establecen los campos tree_height y tree_index de ADDR\n");
-            printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
+            LOG("Se va a calcular el nodo H_%d(nivel %d) del arbol %d del esquema FORS", idx >> (j+1), j+1, i);
+            FIPS_REF(17, 9, "Se establece el campo TREE_HEIGHT de la estructura ADDR.");
             adrs_set_tree_height(ctx, j + 1);
+            FIPS_REF(17,11, "Se establece el campo TREE_INDEX de la estructura ADDR.");
             adrs_set_tree_index(ctx, idx >> (j + 1));
-            printf("Se va a calcular el nodo %d del nivel %d del arbol %d\n", adrs_get_tree_index(ctx), j+1, i);
-            printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
+            sprintf(buffer, "Se va a calcular el nodo H_%d(nivel %d) = H(PK.SEED,ADRS,H_%d(nivel %d)||H_%d(nivel %d))", idx >> (j+1), j+1, idx >> j,j,(idx >> j)+1,j);
+            FIPS_REF(17, 10, buffer);
             if (((vi[i] >> j) & 1) == 0) {
                 prm->h_h(ctx, node, node, sf);
-                kat_hex("H(node(0)||auth(j))", node,prm->n);
             } else {
                 prm->h_h(ctx, node, sf, node);
-                kat_hex("H(auth(j)||node(0))", node,prm->n);
             }
             sf += n;
         }
-        kat_hex("La clave publica FORS pk_i", node, prm->n);
+        sprintf(buffer, "La clave publica FORS pk_%d", i);
+        kat_hex(buffer, node, prm->n);
         node += n;
     }
 
@@ -690,25 +698,23 @@ size_t slh_do_sign( slh_ctx_t *ctx, uint8_t *sig, const uint8_t *digest)
     size_t sig_sz;
 
     printf("Se calcula md, idx_tree e idx_leaf.\n");
-    printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
+    FIPS_REF(19, 6, "Se calcula md, idx_tree e idx_leaf.");
     split_digest(&i_tree, &i_leaf, digest, ctx->prm);
-    printf("idx_tree = %lu \nidx_leaf = %d\n", i_tree, i_leaf);
-    // kat_hex("idx_tree", digest+((ctx->prm->k * ctx->prm->a)/8), (ctx->prm->h - ctx->prm->h/ctx->prm->d)/8 + 1);
-    // kat_hex("idx_leaf", digest+(((ctx->prm->k * ctx->prm->a)/8)+1 + (ctx->prm->h - ctx->prm->h/ctx->prm->d)/8), (ctx->prm->h/ctx->prm->d)/8 + 1);
+    LOG("idx_tree = %lu \nidx_leaf = %d\n", i_tree, i_leaf);
     kat_hex("md", md, (ctx->prm->k * ctx->prm->a)/8);
 
     adrs_zero(ctx);
+    FIPS_REF(19, 11, "Se asignan los campos TREE_ADDRESS, KEY_PAIR_ADDRESS y TYPE de la estructura ADDR");
     adrs_set_tree_address(ctx, i_tree);
     adrs_set_type_and_clear_not_kp(ctx, ADRS_FORS_TREE);
     adrs_set_key_pair_address(ctx, i_leaf);
 
     //  SIG_FORS
-    printf("Se va a proceder a realizar la firma FORS de md\n"); 
-    printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
+    FIPS_REF(19, 14, "Se va a proceder a realizar la firma FORS de md.");
     sig_sz  = fors_sign(ctx, sig, md);
-    printf("Se va a proceder a obtener la clave publica FORS, a partir de la firma FORS previa.\n Esta clave publica sera la que se firme usando el hiperarbol de SLH-DSA\n");
-    printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
+    FIPS_REF(19, 16, "Se va a proceder a obtener la clave publica FORS, a partir de la firma FORS previa.\n Esta clave publica sera la que se firme usando el hiperarbol de SLH-DSA.");
     fors_pk_from_sig(ctx, pk_fors, sig, md);
+    kat_hex("La clave pública del esquema FORS PK=T_k(PK.SEED,ADDR,pk)", pk_fors, ctx->prm->n);
 
     //  SIG_HT
     sig +=  sig_sz;
@@ -735,22 +741,19 @@ size_t slh_sign(uint8_t *sig, const uint8_t *m, size_t m_sz,
 #else
     rbg(opt_rand, prm->n);
 #endif
-    printf("Se va a firmar un mensaje de longitud %lu.\n", m_sz);
+    LOG("Se va a firmar el mensaje Msg.");
     kat_hex("Msg", m, m_sz);
-    printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
     //  randomized hashing; R
     uint8_t *r  = sig;
     size_t  sig_sz = prm->n;
-    printf("Se calcula el Randomizer R.\n");
-    printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
+    FIPS_REF(19, 3, "Se va a calcular el Randomizer. R = PRF_msg(...,Msg)"); 
+  
     prm->prf_msg(&ctx, r, opt_rand, m, m_sz);
     kat_hex("R", r, sig_sz);
-    printf("Se calcula el Digest .\n");
-    printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
+    FIPS_REF(19, 5, "Se calcula el digest. digest = H_msg(...,Msg)");
     prm->h_msg(&ctx, digest, r, m, m_sz);
-    kat_hex("Digest", digest, prm->m);
-
-
+    kat_hex("digest", digest, prm->m);
+    
     //  create FORS and HT signature parts
     sig_sz += slh_do_sign(&ctx, sig + sig_sz, digest);
 

@@ -242,22 +242,18 @@ static void shake_wots_chain( slh_ctx_t *ctx, uint8_t *tmp, uint32_t s)
 static void shake_fors_hash( slh_ctx_t *ctx, uint8_t *tmp, uint32_t s)
 {
     //  PRF secret key
-    printf("Se establece el campo type de la estructura ADDR a FORS_PRF\n");
-    printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
+    FIPS_REF(14,2,"Se establece el campo type de la estructura ADDR a FORS_PRF\n");
     adrs_set_type(ctx, ADRS_FORS_PRF);
     adrs_set_tree_height(ctx, 0);
-    printf("Se calcula el valor de sk_i_m_i\n");
-    printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
+    FIPS_REF(14,5,"Se calcula el valor de sk_i_m_i\n");
     shake_prf(ctx, tmp);
 
     //  hash it again
     if (s == 1) {
-        printf("Se comienza el calculo del nodo raiz de uno de los k arboles del esquema FORS\n");
-        printf("En este caso se comienza aplicando un hash adicional a sk_i_m_i\n");
-        printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
-        printf("Se establece el campo type de la estructura ADDR a FORS_TREE\n");
-        printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
+        FIPS_REF(19,12,"Se vuelve a establecer el campo TYPE de la estructura ADDR a FORS_TREE\n");
         adrs_set_type(ctx, ADRS_FORS_TREE);
+        sprintf(dbg_buffer, "Se esta calculando el nodo F_%d = F(PK.SEED,ADRS,sk_k_%d)",adrs_get_tree_index(ctx) ,adrs_get_tree_index(ctx));
+        FIPS_REF(15, 5, dbg_buffer);
         shake_f(ctx, tmp, tmp);
     }
 }

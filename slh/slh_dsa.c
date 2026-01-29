@@ -333,34 +333,39 @@ static void xmss_pk_from_sig(   slh_ctx_t *ctx, uint8_t *root, uint32_t idx,
     const uint8_t *auth;
     size_t n = prm->n;
 
-    printf("Se establece el campo type de ADDR a WOTS_HASH, ya que se va a calcular la clave publica WOTS a partir de la firma WOTS");
-    printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
+    FIPS_REF(11,1,"Se establece el campo TYPE de la estructura ADDR a WOTS_HASH ya que se va a calcular la clave publica WOTS a partir de la firma WOTS.");
     adrs_set_type_and_clear_not_kp(ctx, ADRS_WOTS_HASH);
+    FIPS_REF(11, 2, "Se establece el campo KEY_PAIR_ADDRESS de la estructura ADDR para calcular la clave publica del esquema WOTS correspondiente.");
     adrs_set_key_pair_address(ctx, idx);
-    printf("Se va a proceder a calcular la clave publica pk_%d del esquema WOTS empleado en la capa 0 del arbol XMSS", idx);
-    printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
+    sprintf(buffer,"Se va a proceder a calcular la clave publica PK_%d del esquema WOTS empleado en la capa 0 del arbol XMSS", idx);
+    FIPS_REF(11, 5, buffer); 
     wots_pk_from_sig(ctx, root, sig, m);
-    sprintf(buffer, "La clave publica WOTS pk_%d=Tlen[pk_0,...,pl_len-1]", idx);
+    sprintf(buffer, "La clave publica WOTS PK_%d=Tlen[pk_0,...,pl_len-1]", idx);
     kat_hex(buffer, root, prm->n);
+    FIPS_REF(11, 6, "Se establece el campo TYPE de la estructura ADDR ya que se va a resolver el arbol para obtener la raiz del mismo.");
     adrs_set_type_and_clear(ctx, ADRS_TREE);
 
     auth = sig + (get_len(prm) * n);
-
+    FIPS_REF(11, 8, "Se va a usar un bucle for para obtener la raiz del arbol a partir de la clave publica WOTS y el camino de autenticacion de la firma XMSS");
     for (k = 0; k < prm->hp; k++) {
-        printf("Se establecen los campos tree_height y tree_index de ADDR\n");
-        printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
+        FIPS_REF(11,9,"Se establece el campo TREE_HEIGHT de la estructura ADDR.");
         adrs_set_tree_height(ctx, k + 1);
+        FIPS_REF(11, 11, "Se establece el campo TREE_INDEX de la estructura ADDR");
         adrs_set_tree_index(ctx, idx >> (k + 1));
-        printf("Se va a calcular el nodo %d del nivel %d\n", adrs_get_tree_index(ctx), k+1);
-        printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
+        
         if (((idx >> k) & 1) == 0) {
+            sprintf(buffer,"Se va a calcular el nodo n_%d_%d=H(PK.SEED,ADRS, n_%d_%d||n_%d_%d)",  k+1, idx>>(k+1),k,idx>>k,k,(idx>>k)+1);
+            FIPS_REF(11, 12, buffer);
             prm->h_h(ctx, root, root, auth);
-            kat_hex("H(node(0)||auth(k))", root,prm->n);
+            
         } else {
+            sprintf(buffer,"Se va a calcular el nodo n_%d_%d=H(PK.SEED,ADRS, n_%d_%d||n_%d_%d)",  k+1, idx>>(k+1),k,(idx>>k)-1,k,(idx>>k));
+            FIPS_REF(11, 15, buffer);
             prm->h_h(ctx, root, auth, root);
-            kat_hex("H(node(0)||auth(k))", root,prm->n);
         }
-                auth += n;
+        sprintf(buffer,"n_%d_%d",k+1,idx>>k);
+        kat_hex(buffer, root, prm->n);
+        auth += n;
     }
     sprintf(buffer, "La clave publica del arbol %lu del nivel %d es ", rev8_be64(*((uint64_t *)(ctx->adrs->u32 + 2))), rev8_be32(ctx->adrs->u32[0]));
     kat_hex(buffer, root, prm->n);

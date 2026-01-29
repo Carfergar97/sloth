@@ -10,11 +10,9 @@
 #include "sha3_api.h"
 #include "slh_adrs.h"
 #include <stdio.h>
+#include "log.h"
 
-#define LOG(fmt, ...) printf("[%s->%s:%d]: "fmt". \n", __FILE__, __FUNCTION__, __LINE__, ##__VA_ARGS__)
-#define FIPS_REF(Alg, Line, Comment) printf("[%s->%s:%d]: FIPS205: Algorithm: %d, Line:%d. %s \n",__FILE__, __FUNCTION__, __LINE__, Alg, Line, Comment)
-
-char dbg_buffer[512] = {0};
+char buffer[512] = {0};
 
 static void kat_hex(const char *label,
                     const uint8_t *x, size_t xlen)
@@ -224,8 +222,8 @@ static void shake_wots_chain( slh_ctx_t *ctx, uint8_t *tmp, uint32_t s)
     print_addr(ctx);
     FIPS_REF(6, 6, "Se calcula sk_i = PRF(...)");
     shake_prf(ctx, tmp);
-    sprintf(dbg_buffer, "sk_%d", rev8_be32(ctx->adrs->u32[6]));
-    kat_hex(dbg_buffer, tmp, ctx->prm->n);
+    sprintf(buffer, "sk_%d", rev8_be32(ctx->adrs->u32[6]));
+    kat_hex(buffer, tmp, ctx->prm->n);
 
     //  chain
     FIPS_REF(9, 2, "Se establece el campo TYPE de ADDR a WOTS_HASH (En el codigo es diferente a la especificacion)");
@@ -233,8 +231,8 @@ static void shake_wots_chain( slh_ctx_t *ctx, uint8_t *tmp, uint32_t s)
     print_addr(ctx);
     FIPS_REF(6, 8, "Se calcula pk_i = chain(...,sk_i)");
     shake_chain( ctx, tmp, tmp, 0, s);
-    sprintf(dbg_buffer, "pk_%d", rev8_be32(ctx->adrs->u32[6]));
-    kat_hex(dbg_buffer, tmp, ctx->prm->n);
+    sprintf(buffer, "pk_%d", rev8_be32(ctx->adrs->u32[6]));
+    kat_hex(buffer, tmp, ctx->prm->n);
 }
 
 //  Combination FORS PRF + F (if s == 1)
@@ -252,8 +250,8 @@ static void shake_fors_hash( slh_ctx_t *ctx, uint8_t *tmp, uint32_t s)
     if (s == 1) {
         FIPS_REF(19,12,"Se vuelve a establecer el campo TYPE de la estructura ADDR a FORS_TREE\n");
         adrs_set_type(ctx, ADRS_FORS_TREE);
-        sprintf(dbg_buffer, "Se esta calculando el nodo F_%d = F(PK.SEED,ADRS,sk_k_%d)",adrs_get_tree_index(ctx) ,adrs_get_tree_index(ctx));
-        FIPS_REF(15, 5, dbg_buffer);
+        sprintf(buffer, "Se esta calculando el nodo F_%d = F(PK.SEED,ADRS,sk_k_%d)",adrs_get_tree_index(ctx) ,adrs_get_tree_index(ctx));
+        FIPS_REF(15, 5, buffer);
         shake_f(ctx, tmp, tmp);
     }
 }

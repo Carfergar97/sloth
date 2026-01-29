@@ -11,10 +11,9 @@
 #include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
+#include "log.h"
 
-#define LOG(fmt, ...) printf("[%s->%s:%d]: "fmt". \n", __FILE__, __FUNCTION__, __LINE__, ##__VA_ARGS__)
-#define FIPS_REF(Alg, Line, Comment) printf("[%s->%s:%d]: FIPS205: Algorithm: %d, Line:%d. %s \n",__FILE__, __FUNCTION__, __LINE__, Alg, Line, Comment)
-char buffer[512] = {0}; // Buffer used to print debug information 
+extern char buffer[512]; // Buffer used to print debug information 
 
 static void kat_hex(const char *label,
                     const uint8_t *x, size_t xlen)

@@ -12,13 +12,12 @@
 
 #include "slh_dsa.h" // Aquí se puede encontrar toda la lógica necesaria para la implementeación de SLH-DSA.
 #include "kat_drbg.h" // Aquí se encuentra la lógica necesaria para la implementación de los números "pseudoaleatorios" empleados para la generación de los test.
+#include "log.h"
 
 #ifndef KATNUM
 #define KATNUM 100
 #endif
 
-#define LOG(fmt, ...) printf("[%s->%s:%d]: "fmt". \n", __FILE__, __FUNCTION__, __LINE__, ##__VA_ARGS__)
-#define FIPS_REF(Alg, Line, Comment) printf("[%s->%s:%d]: FIPS205: Algorithm: %d, Line:%d. %s \n",__FILE__, __FUNCTION__, __LINE__, Alg, Line, Comment)
 
 //  fake test drbg state
 aes256_ctr_drbg_t kat_drbg, iut_drbg;// kat_drbg es utilizado para la generación de valores pseudoaleatorios del test. 
@@ -99,26 +98,39 @@ int kat_test(const slh_param_t *iut, int katnum)
         //  initialize target drbg
         aes256ctr_xof_init(&iut_drbg, seed);
         // Generación de la clave privada pk y pública sk.
+        #ifdef DEBUG_LOG
         printf("**************************************************************\n");
         printf("*******************Key Generation Process*********************\n");
         printf("**************************************************************\n\n");
+        #endif /* ifdef DEBUG_LOG */
+
         slh_keygen(pk, sk, &iut_randombytes, iut);
 
+        #ifdef DEBUG_LOG
         printf("**************************************************************\n");
         printf("**************************************************************\n\n");
+        #endif /* ifdef DEBUG_LOG */
+
+        #ifdef DEBUG_LOG
         kat_hex(stdout, "pk", pk, pk_sz);
         kat_hex(stdout, "sk", sk, sk_sz);
+        #endif /* ifdef DEBUG_LOG */
         kat_hex(fh, "pk", pk, pk_sz);
         kat_hex(fh, "sk", sk, sk_sz);
-
+        #ifdef DEBUG_LOG
         printf("**************************************************************\n");
         printf("*****************Digital Signature Process********************\n");
-        printf("**************************************************************\n\n");
-        FIPS_REF(19, 0, "Begining of a the digital signature process.");
-        sm_sz = slh_sign(sm, msg, msg_sz, sk, &iut_randombytes, iut);
+        printf("**************************************************************\n\n");      
+        #endif /* ifdef DEBUG_LOG */
 
+        #ifdef DEBUG_LOG
+        FIPS_REF(19, 0, "Begining of a the digital signature process.");
+        #endif /* ifdef DEBUG_LOG */
+        sm_sz = slh_sign(sm, msg, msg_sz, sk, &iut_randombytes, iut);
+        #ifdef DEBUG_LOG
         printf("**************************************************************\n");
         printf("**************************************************************\n\n");
+        #endif /* ifdef DEBUG_LOG */
 
         memcpy(sm + sm_sz, msg, msg_sz);
         sm_sz += msg_sz;
@@ -127,20 +139,26 @@ int kat_test(const slh_param_t *iut, int katnum)
         kat_hex(fh, "sm", sm, sm_sz);
         fprintf(fh, "\n");
         assert(sm_sz == sig_sz + msg_sz);
+        #ifdef DEBUG_LOG
         printf("**************************************************************\n");
         printf("****************Digital Signature Verification****************\n");
-        printf("**************************************************************\n\n");
+        printf("**************************************************************\n\n");       
+        #endif /* ifdef DEBUG_LOG */
         if (!slh_verify(sm + sig_sz, msg_sz, sm, pk, iut)) {
             fail++;
             fprintf(stderr, "[FAIL] slh_verify() fails.\n");
         }
+        #ifdef DEBUG_LOG
         printf("**************************************************************\n");
-        printf("**************************************************************\n\n");
+        printf("**************************************************************\n\n");       
+        #endif /* ifdef DEBUG_LOG */
 
+        #ifdef DEBUG_LOG
         printf("**************************************************************\n");
         printf("****************Digital Signature Verification****************\n");
         printf("**************************(Forgery)***************************\n");
-        printf("**************************************************************\n\n");
+        printf("**************************************************************\n\n");       
+        #endif /* ifdef DEBUG_LOG */
         //  flip random bit
         uint32_t xbit = ((uint32_t) seed[4]) +
                         (((uint32_t) seed[5]) <<  8) +
@@ -152,8 +170,10 @@ int kat_test(const slh_param_t *iut, int katnum)
             fail++;
             fprintf(stderr, "[FAIL] slh_verify() forgery bit= %u.\n", xbit);
         }
+        #ifdef DEBUG_LOG
         printf("**************************************************************\n");
-        printf("**************************************************************\n\n");
+        printf("**************************************************************\n\n");       
+        #endif /* ifdef DEBUG_LOG */
     }
     fclose(fh);
 

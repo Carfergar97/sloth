@@ -17,15 +17,19 @@ char buffer[512] = {0};
 static void kat_hex(const char *label,
                     const uint8_t *x, size_t xlen)
 {
+  #ifdef DEBUG_LOG
     size_t i;
     printf("%s = ", label);
     for (i = 0; i < xlen; i++) {
         printf("%02X", x[i]);
     }
-    printf("\n");
+    printf("\n"); 
+  #endif /* ifdef DEBUG_LOG */
+
 }
 
 static void print_addr(slh_ctx_t *ctx){
+  #ifdef DEBUG_LOG
   printf("----------------------\n");
   printf("ADDR:\n");
   printf("----------------------\n");
@@ -35,8 +39,8 @@ static void print_addr(slh_ctx_t *ctx){
   printf("|Key pair address: %d   \n",rev8_be32(ctx->adrs->u32[5]));
   printf("|Chain address: %d   \n",rev8_be32(ctx->adrs->u32[6]));
   printf("|Hash address: %d   \n",rev8_be32(ctx->adrs->u32[7]));
-  printf("----------------------\n\n");
-
+  printf("----------------------\n\n"); 
+  #endif /* ifdef DEBUG_LOG */
 }
 
 //  === 10.1.   SLH-DSA Using SHAKE
@@ -215,21 +219,31 @@ static void shake_chain( slh_ctx_t *ctx, uint8_t *tmp, const uint8_t *x,
 static void shake_wots_chain( slh_ctx_t *ctx, uint8_t *tmp, uint32_t s)
 {
     //  PRF secret key
+    #ifdef DEBUG_LOG
     FIPS_REF(6, 2, "Se establece el campo TYPE de ADDRS a WOTS_PRF.");
+    #endif
     adrs_set_type(ctx, ADRS_WOTS_PRF);
+    #ifdef DEBUG_LOG
     FIPS_REF(6, 2, "Se establece el campo HASH_ADDRES a 0 (Esto seria el clear de la funcion setTypeAndClear de la especificacion)");
+    #endif
     adrs_set_tree_index(ctx, 0);
     print_addr(ctx);
+    #ifdef DEBUG_LOG
     FIPS_REF(6, 6, "Se calcula sk_i = PRF(...)");
+    #endif
     shake_prf(ctx, tmp);
     sprintf(buffer, "sk_%d", rev8_be32(ctx->adrs->u32[6]));
     kat_hex(buffer, tmp, ctx->prm->n);
 
     //  chain
+    #ifdef DEBUG_LOG
     FIPS_REF(9, 2, "Se establece el campo TYPE de ADDR a WOTS_HASH (En el codigo es diferente a la especificacion)");
+    #endif
     adrs_set_type(ctx, ADRS_WOTS_HASH);
     print_addr(ctx);
+    #ifdef DEBUG_LOG
     FIPS_REF(6, 8, "Se calcula pk_i = chain(...,sk_i)");
+    #endif
     shake_chain( ctx, tmp, tmp, 0, s);
     sprintf(buffer, "pk_%d", rev8_be32(ctx->adrs->u32[6]));
     kat_hex(buffer, tmp, ctx->prm->n);
@@ -240,18 +254,26 @@ static void shake_wots_chain( slh_ctx_t *ctx, uint8_t *tmp, uint32_t s)
 static void shake_fors_hash( slh_ctx_t *ctx, uint8_t *tmp, uint32_t s)
 {
     //  PRF secret key
+    #ifdef DEBUG_LOG
     FIPS_REF(14,2,"Se establece el campo type de la estructura ADDR a FORS_PRF\n");
+    #endif
     adrs_set_type(ctx, ADRS_FORS_PRF);
     adrs_set_tree_height(ctx, 0);
+    #ifdef DEBUG_LOG
     FIPS_REF(14,5,"Se calcula el valor de sk_i_m_i\n");
+    #endif
     shake_prf(ctx, tmp);
 
     //  hash it again
     if (s == 1) {
+      #ifdef DEBUG_LOG
         FIPS_REF(19,12,"Se vuelve a establecer el campo TYPE de la estructura ADDR a FORS_TREE\n");
+      #endif
         adrs_set_type(ctx, ADRS_FORS_TREE);
         sprintf(buffer, "Se esta calculando el nodo F_%d = F(PK.SEED,ADRS,sk_k_%d)",adrs_get_tree_index(ctx) ,adrs_get_tree_index(ctx));
+      #ifdef DEBUG_LOG
         FIPS_REF(15, 5, buffer);
+      #endif
         shake_f(ctx, tmp, tmp);
     }
 }

@@ -10,12 +10,12 @@ CSRC	=	$(wildcard *.c)
 CSRC	+=	../drv/kat_drbg.c
 OBJS	= 	$(CSRC:.c=.o)
 KATNUM	?=	1
-DEBUG   ?= 
+OPT   ?= 
 
 CC 		=	gcc
 CFLAGS	+=	-Wall -march=native -Ofast -DNDEBUG
 #CFLAGS	+=	-Wall -Wextra -Wshadow -fsanitize=address,undefined -g
-CFLAGS	+=	-I. -I../drv -DKATNUM=$(KATNUM) $(DEBUG)
+CFLAGS	+=	-I. -I../drv -DKATNUM=$(KATNUM) $(OPT)
 LDLIBS	+=
 
 $(XBIN):	$(OBJS)

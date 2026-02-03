@@ -18,15 +18,18 @@ extern char buffer[512]; // Buffer used to print debug information
 static void kat_hex(const char *label,
                     const uint8_t *x, size_t xlen)
 {
+    #ifdef DEBUG_LOG
     size_t i;
     printf("%s = ", label);
     for (i = 0; i < xlen; i++) {
         printf("%02X", x[i]);
     }
     printf("\n");
+    #endif
 }
 
 static void print_addr(slh_ctx_t *ctx){
+  #ifdef DEBUG_LOG
   printf("----------------------\n");
   printf("ADDR:\n");
   printf("----------------------\n");
@@ -37,6 +40,7 @@ static void print_addr(slh_ctx_t *ctx){
   printf("|Chain address: %d   \n",rev8_be32(ctx->adrs->u32[6]));
   printf("|Hash address: %d   \n",rev8_be32(ctx->adrs->u32[7]));
   printf("----------------------\n\n");
+  #endif
 
 }
 //  === Internal
@@ -223,38 +227,58 @@ static void xmss_node(  slh_ctx_t *ctx, uint8_t *node,
     p = -1;
     i <<= z;
     if (!flag) {
+      #ifdef DEBUG_LOG
       LOG("Se comienza a calcular las claves publicas (WOTS) de las hojas del arbol xmss en la capa %d", prm->d - 1);
+      #endif
     }
     for (j = 0; j < (1u << z); j++) {
         if (!flag) {
+          #ifdef DEBUG_LOG
           LOG("Se esta calculando la clave publica WOTS de la hoja %d", j);
+          #endif
         }
         adrs_set_key_pair_address(ctx, i);
+        #ifdef DEBUG_LOG
         FIPS_REF(9, 3, "Se establece el campo Key Pair Address de la estructura ADDR.");
+        #endif
         print_addr(ctx);
         //  === Generate a WOTS+ public key.
         //  Algorithm 5: wots_PKgen(SK.seed, PK.seed, ADRS)
         sk  = tmp;
+        #ifdef DEBUG_LOG
         FIPS_REF(6, 4, "");
+        #endif
         for (k = 0; k < len; k++) {
+            #ifdef DEBUG_LOG
             FIPS_REF(6, 5, "Se establece el campo Chain Address de la estructura ADDR.");
+            #endif
             adrs_set_chain_address(ctx, k);
             if (!flag) {
+                #ifdef DEBUG_LOG
                   LOG("Se va a generar el par sk_%d-pk_%d (WOTS)", k, k);
+                #endif
             }
             print_addr(ctx);
+            #ifdef DEBUG_LOG
             FIPS_REF(6, 8, "Se procede a calcular sk_i= PRF(...) y pk_I = chain(...,sk_i)");
+            #endif
             prm->wots_chain(ctx, sk, 15);   //  w-1 =  (1 << prm->lg_w) - 1;
             sk += n;
         }
         
+        #ifdef DEBUG_LOG
         FIPS_REF(6, 11, "Se establece el campo TYPE de ADDR a WOTS_PRF");
+        #endif
         adrs_set_type_and_clear_not_kp(ctx, ADRS_WOTS_PK);
         print_addr(ctx);
         h0 = p >= 0 ? h[p] : node;
         p++;
+        #ifdef DEBUG_LOG
         FIPS_REF(6, 13, "Se calcula la comprension de las claves publicas usando Tlen");
+        #endif
+        #ifdef DEBUG_LOG
         LOG("Se calcula PK_%d = Tlen(pk_0||...||pk_{len-1})",j);
+        #endif
         prm->h_t(ctx, h0, tmp, len * n);
         if (!flag) {
             sprintf(buffer, "PK_%d", j); 
@@ -263,14 +287,22 @@ static void xmss_node(  slh_ctx_t *ctx, uint8_t *node,
 
         //  this xmss_node() implementation is non-recursive
         for (k = 0; (j >> k) & 1; k++) {
+            #ifdef DEBUG_LOG
             FIPS_REF(9, 8, "Se establece el campo TYPE de ADDR a TREE");
+            #endif
             adrs_set_type_and_clear(ctx, ADRS_TREE);
+            #ifdef DEBUG_LOG
             FIPS_REF(9, 9, "Se actualiza el campo TREE_HEIGHT de ADDR");
+            #endif
             adrs_set_tree_height(ctx, k + 1);
+            #ifdef DEBUG_LOG
             FIPS_REF(9, 10, "Se actualiza el campo TREE_HEIGHT de ADDR");
+            #endif
             adrs_set_tree_index(ctx, i >> (k + 1));
             print_addr(ctx);
+            #ifdef DEBUG_LOG
             LOG("Se esta calculando H_%d%d\n", rev8_be32(ctx->adrs->u32[6]), adrs_get_tree_index(ctx));
+            #endif
             p--;
             h0 = p >= 1 ? h[p - 1] : node;
             prm->h_h(ctx, h0, h0, h[p]);
@@ -567,7 +599,6 @@ static void fors_pk_from_sig(   slh_ctx_t *ctx, uint8_t *pk,
 
     node = root;
     for (i = 0; i < prm->k; i++) {
-        printf("Se establece el campo tree_heigh de ADDR a 0, ya que se esta comenzado a calcular pk_%d\n", i);
         sprintf(buffer, "Se establece el campo TREE_HEIGHT de ADDR a 0 ya que se va a calcular F=(PK.SEED,ADRS,sk_%d)", i);
         FIPS_REF(17, 4, buffer);
         adrs_set_tree_height(ctx, 0);
@@ -580,7 +611,6 @@ static void fors_pk_from_sig(   slh_ctx_t *ctx, uint8_t *pk,
         FIPS_REF(17, 6, buffer);
         prm->h_f(ctx, node, sf);
         sf += n;
-        printf("Se utiliza un bucle for para calcular la raiz del arbol xmss (del esquema FORS) a partir de la firma\n");
         sprintf(buffer, "Se va a utilizar un bucle for para el calculo de la raiz del arbol %d del esquema FORS",i);
         FIPS_REF(17, 8, buffer);
         for (j = 0; j < prm->a; j++) {
@@ -638,10 +668,12 @@ int slh_keygen(uint8_t *pk, uint8_t *sk,
     uint8_t     pk_root[SLH_MAX_N];
     size_t      n = prm->n;
 
+    #ifdef DEBUG_LOG
     printf("--------------------------------------------------------------\n");
     printf("------Se generan SK.SEED, SK.PRF y PK.SEED usando el DBRG-----\n");
     printf("--------------------------------------------------------------\n\n");
     printf("[FILE]->[FUNCTION]:[LINE] %s->%s:%d\n", __FILE__, __FUNCTION__, __LINE__);
+    #endif
     rbg(sk, 3 * n);                     //  SK.seed || SK.prf || PK.seed
     kat_hex("SK.SEED", sk, prm->n);
     kat_hex("SK.PRF", sk + 1*prm->n, prm->n);
@@ -653,18 +685,22 @@ int slh_keygen(uint8_t *pk, uint8_t *sk,
     printf("\n");
     prm->mk_ctx(&ctx, NULL, sk, prm);   //  fill in partial
 
+    #ifdef DEBUG_LOG
     printf("--------------------------------------------------------------\n");
     printf("--------------------Generacion de PK.ROOT---------------------\n");
     printf("--------------------------------------------------------------\n\n");
     printf("--------------------------------------------------------------\n");
     printf("------------Inicializacion de la estructura ADDRS-------------\n");
     printf("--------------------------------------------------------------\n\n");
+    #endif
     FIPS_REF(18, 0, "Se inicializa la estructutra ADDR");
     adrs_zero(&ctx);
     adrs_set_layer_address(&ctx, prm->d - 1);
     print_addr(&ctx);
     xmss_node(&ctx, pk_root, 0, prm->hp, 0);
+    #ifdef DEBUG_LOG
     printf("--------------------------------------------------------------\n\n");
+    #endif
     kat_hex("PK.ROOT", pk_root, prm->n);
     //  fill pk_root
     memcpy(sk + 3 * n, pk_root, n);
@@ -705,7 +741,6 @@ size_t slh_do_sign( slh_ctx_t *ctx, uint8_t *sig, const uint8_t *digest)
     uint8_t pk_fors[SLH_MAX_N];
     size_t sig_sz;
 
-    printf("Se calcula md, idx_tree e idx_leaf.\n");
     FIPS_REF(19, 6, "Se calcula md, idx_tree e idx_leaf.");
     split_digest(&i_tree, &i_leaf, digest, ctx->prm);
     LOG("idx_tree = %lu \nidx_leaf = %d\n", i_tree, i_leaf);

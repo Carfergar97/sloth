@@ -7,7 +7,7 @@
 #include <stdio.h>
 #include "log.h"
 
-char buffer[512] = {0};
+extern char buffer[512];
 static void kat_hex(const char *label,
                     const uint8_t *x, size_t xlen)
 {
@@ -165,46 +165,87 @@ static void ascon_mk_ctx(slh_ctx_t *ctx,
 static void ascon_chain( slh_ctx_t *ctx, uint8_t *tmp, const uint8_t *x,
                             uint32_t i, uint32_t s)
 {
-    uint32_t j, k;
-    uint64_t ks[25];
+    uint32_t j;
+    uint8_t as[64];
     size_t n = ctx->prm->n;
+    ascon_ctx_t c;
 
     if (s == 0) {                           //  no-op
         memcpy(tmp, x, n);
         return;
     }
-
-    const uint32_t r = (1600-256*2)/64;     //  ascon256 rate
-    uint32_t n8 = n / 8;                    //  number of words
-    uint32_t h = n8 + (32 / 8);             //  static part len
-    uint32_t l = h + n8;                    //  input length
-
-    memcpy(ks + h, x, n);                   //  start node
+    //
+    // uint32_t n8 = n / 8;                    //  number of words
+    // uint32_t h = n8 + (32 / 8);             //  static part len
+    uint32_t n8 = n;                    //  number of words
+    uint32_t h = n8 + (32);             //  static part len
+    memcpy(as + h, x, n);                   //  start node
     for (j = 0; j < s; j++) {
         if (j > 0) {
-            memcpy(ks + h, ks, n);          //  chaining
+            memcpy(as + h, tmp, n);          //  chaining
         }
-        memcpy(ks, ctx->pk_seed, n);        //  PK.seed
+        memcpy(as, ctx->pk_seed, n);        //  PK.seed
         #ifdef DEBUG_LOG
-        FIPS_REF(6, 7, "Se incrementa el campo HASH_ADDRES de la estructura ADDR");
-        print_addr(ctx);
+        // FIPS_REF(6, 7, "Se incrementa el campo HASH_ADDRES de la estructura ADDR");
+        // print_addr(ctx);
         #endif
         adrs_set_hash_address(ctx, i + j);  //  address
-        memcpy(ks + n8, (const uint8_t *) ctx->adrs->u8, 32);
-
+        memcpy(as + n8, (const uint8_t *) ctx->adrs->u8, 32);
+        ascon_init(&c);
+        ascon_absorb(&c,as,n + 32 + n);
+        ascon_squeeze(&c, tmp, n);
         //  padding
-        ks[l] = 0x1F;                       //  ascon padding
-        for (k = l + 1; k < r - 1; k++) {
-            ks[k] = 0;
-        }
-        ks[r - 1] = UINT64_C(1) << 63;      //  rate padding
-        for (k = r; k < 25; k++) {
-            ks[k] = 0;
-        }
-
-        keccak_f1600(ks);                   //  permutation
+        // ks[l] = 0x1F;                       //  ascon padding
+        // for (k = l + 1; k < r - 1; k++) {
+        //     ks[k] = 0;
+        // }
+        // ks[r - 1] = UINT64_C(1) << 63;      //  rate padding
+        // for (k = r; k < 25; k++) {
+        //     ks[k] = 0;
+        // }
+        //
+        // keccak_f1600(ks);                   //  permutation
     }
-    memcpy(tmp, ks, n);
+    // uint32_t j, k;
+    // uint64_t ks[25];
+    // size_t n = ctx->prm->n;
+    //
+    // if (s == 0) {                           //  no-op
+    //     memcpy(tmp, x, n);
+    //     return;
+    // }
+    //
+    // const uint32_t r = (1600-256*2)/64;     //  ascon256 rate
+    // uint32_t n8 = n / 8;                    //  number of words
+    // uint32_t h = n8 + (32 / 8);             //  static part len
+    // uint32_t l = h + n8;                    //  input length
+    //
+    // memcpy(ks + h, x, n);                   //  start node
+    // for (j = 0; j < s; j++) {
+    //     if (j > 0) {
+    //         memcpy(ks + h, ks, n);          //  chaining
+    //     }
+    //     memcpy(ks, ctx->pk_seed, n);        //  PK.seed
+    //     #ifdef DEBUG_LOG
+    //     FIPS_REF(6, 7, "Se incrementa el campo HASH_ADDRES de la estructura ADDR");
+    //     print_addr(ctx);
+    //     #endif
+    //     adrs_set_hash_address(ctx, i + j);  //  address
+    //     memcpy(ks + n8, (const uint8_t *) ctx->adrs->u8, 32);
+    //
+    //     //  padding
+    //     ks[l] = 0x1F;                       //  ascon padding
+    //     for (k = l + 1; k < r - 1; k++) {
+    //         ks[k] = 0;
+    //     }
+    //     ks[r - 1] = UINT64_C(1) << 63;      //  rate padding
+    //     for (k = r; k < 25; k++) {
+    //         ks[k] = 0;
+    //     }
+    //
+    //     keccak_f1600(ks);                   //  permutation
+    // }
+    // memcpy(tmp, ks, n);
 }
 
 //  Combination WOTS PRF + Chain

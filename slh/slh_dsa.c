@@ -832,7 +832,7 @@ bool slh_verify(const uint8_t *m, size_t m_sz,
     adrs_set_key_pair_address(&ctx, i_leaf);
 
     fors_pk_from_sig(&ctx, pk_fors, sig_fors, md);
-
+    kat_hex("La clave pública del esquema FORS PK=T_k(PK.SEED,ADDR,pk)", pk_fors, prm->n);
     bool sig_ok = ht_verify(&ctx, pk_fors, sig_ht, i_tree, i_leaf);
     return sig_ok;
 }

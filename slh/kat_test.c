@@ -196,6 +196,7 @@ const slh_param_t *test_iut[] = {
     &slh_dsa_sha2_256s,
     &slh_dsa_sha2_256f,
     &slh_dsa_ascon_128s,
+    &slh_dsa_shake_128_24s,
     NULL
 };
 
@@ -206,7 +207,7 @@ int main(int argc, char **argv)
 
     if  (argc == 2 &&
         (iut_n = atoi(argv[1])) >= 0 &&
-        iut_n < 13) {
+        iut_n < 14) {
         fail += kat_test(test_iut[iut_n], 1);
     } else {
         for (iut_n = 0; test_iut[iut_n] != NULL; iut_n++) {

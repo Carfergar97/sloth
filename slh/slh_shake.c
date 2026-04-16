@@ -288,6 +288,13 @@ const slh_param_t slh_dsa_shake_128s = {    .alg_id ="SLH-DSA-SHAKE-128s",
     .h_f= shake_f, .h_h= shake_h, .h_t= shake_t
 };
 
+const slh_param_t slh_dsa_shake_128_24s = {    .alg_id ="SLH-DSA-SHAKE-128-24s",
+    .n= 16, .h= 22, .d= 1, .hp= 22, .a= 24, .k= 6, .lg_w= 2, .m= 21,
+    .mk_ctx= shake_mk_ctx, .chain= shake_chain,
+    .wots_chain= shake_wots_chain, .fors_hash= shake_fors_hash,
+    .h_msg= shake_h_msg, .prf= shake_prf, .prf_msg= shake_prf_msg,
+    .h_f= shake_f, .h_h= shake_h, .h_t= shake_t
+};
 const slh_param_t slh_dsa_shake_128f = {    .alg_id ="SLH-DSA-SHAKE-128f",
     .n= 16, .h= 66, .d= 22, .hp= 3, .a= 6, .k= 33, .lg_w= 4, .m= 34,
     .mk_ctx= shake_mk_ctx, .chain= shake_chain,

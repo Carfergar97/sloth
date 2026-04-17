@@ -103,7 +103,7 @@ int kat_test(const slh_param_t *iut, int katnum)
         printf("*******************Key Generation Process*********************\n");
         printf("**************************************************************\n\n");
         #endif /* ifdef DEBUG_LOG */
-
+        printf("Generando la clave\n\r");
         slh_keygen(pk, sk, &iut_randombytes, iut);
 
         #ifdef DEBUG_LOG
@@ -126,6 +126,7 @@ int kat_test(const slh_param_t *iut, int katnum)
         #ifdef DEBUG_LOG
         FIPS_REF(19, 0, "Begining of a the digital signature process.");
         #endif /* ifdef DEBUG_LOG */
+        printf("Firmando el mensaje.\n\r");
         sm_sz = slh_sign(sm, msg, msg_sz, sk, &iut_randombytes, iut);
         #ifdef DEBUG_LOG
         printf("**************************************************************\n");
@@ -144,6 +145,7 @@ int kat_test(const slh_param_t *iut, int katnum)
         printf("****************Digital Signature Verification****************\n");
         printf("**************************************************************\n\n");       
         #endif /* ifdef DEBUG_LOG */
+        printf("Verificando la firma.\n\r");
         if (!slh_verify(sm + sig_sz, msg_sz, sm, pk, iut)) {
             fail++;
             fprintf(stderr, "[FAIL] slh_verify() fails.\n");
@@ -160,6 +162,7 @@ int kat_test(const slh_param_t *iut, int katnum)
         printf("**************************************************************\n\n");       
         #endif /* ifdef DEBUG_LOG */
         //  flip random bit
+        printf("Verificando una firma modificada.\n\r");
         uint32_t xbit = ((uint32_t) seed[4]) +
                         (((uint32_t) seed[5]) <<  8) +
                         (((uint32_t) seed[6]) << 16) +

@@ -59,6 +59,9 @@ static inline uint32_t get_len2(const slh_param_t *prm)
 #endif
     //  Appedix B:
     //  "When lg_w = 4 and 9 <= n <= 136, the value of len2 will be 3."
+    if (prm->lg_w==2) {
+      return 4; 
+    }
     assert(prm->lg_w == 4 && prm->n >= 9 && prm->n <= 136);
     return 3;
 }
@@ -197,7 +200,7 @@ static void wots_pk_from_sig(   slh_ctx_t *ctx, uint8_t *pk,
     wots_csum(vm, m, prm);
 
     len = get_len(prm);
-    t = 15; // (1 << prm->lg_w) - 1;
+    t =(1 << prm->lg_w) - 1; // (1 << prm->lg_w) - 1;
     tmp_sz = 0;
     for (i = 0; i < len; i++) {
         adrs_set_chain_address(ctx, i);
@@ -262,7 +265,7 @@ static void xmss_node(  slh_ctx_t *ctx, uint8_t *node,
             #ifdef DEBUG_LOG
             FIPS_REF(6, 8, "Se procede a calcular sk_i= PRF(...) y pk_I = chain(...,sk_i)");
             #endif
-            prm->wots_chain(ctx, sk, 15);   //  w-1 =  (1 << prm->lg_w) - 1;
+            prm->wots_chain(ctx, sk, (1 << prm->lg_w) - 1);   //  w-1 =  (1 << prm->lg_w) - 1;
             sk += n;
         }
         

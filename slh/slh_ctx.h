@@ -11,11 +11,11 @@
 
 //  some structural sizes
 #define SLH_MAX_N   32
-#define SLH_MAX_LEN (2 * SLH_MAX_N + 4)
+#define SLH_MAX_LEN 133
 #define SLH_MAX_K   35
 #define SLH_MAX_M   49
 #define SLH_MAX_HP  22
-#define SLH_MAX_A   24
+#define SLH_MAX_A   25
 
 //  context
 struct slh_ctx_s {

@@ -154,8 +154,8 @@ static void wots_csum(uint32_t *vm, const uint8_t *m, const slh_param_t *prm)
     len1 = get_len1(prm);
     len2 = get_len2(prm);
 
-    //base_2b(vm, m, prm->lg_w, len1);
-    base_16(vm, m, len1);
+    base_2b(vm, m, prm->lg_w, len1);
+    // base_16(vm, m, len1);
 
     csum = 0;
     t = (1 << prm->lg_w) - 1;
@@ -168,8 +168,8 @@ static void wots_csum(uint32_t *vm, const uint8_t *m, const slh_param_t *prm)
     memset(buf, 0, sizeof(buf));
     slh_tobyte(buf, csum, t);
 
-    //base_2b(&vm[len1], buf, prm->lg_w, len2);
-    base_16(&vm[len1], buf, len2);
+    base_2b(&vm[len1], buf, prm->lg_w, len2);
+    // base_16(&vm[len1], buf, len2);
 }
 
 static size_t wots_sign(slh_ctx_t *ctx, uint8_t *sig, const uint8_t *m)

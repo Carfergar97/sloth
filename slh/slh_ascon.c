@@ -321,4 +321,11 @@ const slh_param_t slh_dsa_ascon_128s = {    .alg_id ="SLH-DSA-ASCONXOF-128s",
     .h_f= ascon_f, .h_h= ascon_h, .h_t= ascon_t
 };
 
+const slh_param_t slh_dsa_ascon_128_24 = {    .alg_id ="SLH-DSA-ASCONXOF-128-24s",
+    .n= 16, .h= 22, .d= 1, .hp= 22, .a= 24, .k= 6, .lg_w= 2, .m= 21,
+    .mk_ctx= ascon_mk_ctx, .chain= ascon_chain,
+    .wots_chain= ascon_wots_chain, .fors_hash= ascon_fors_hash,
+    .h_msg= ascon_h_msg, .prf= ascon_prf, .prf_msg= ascon_prf_msg,
+    .h_f= ascon_f, .h_h= ascon_h, .h_t= ascon_t
+};
 #endif

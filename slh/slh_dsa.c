@@ -60,7 +60,14 @@ static inline uint32_t get_len2(const slh_param_t *prm)
     //  Appedix B:
     //  "When lg_w = 4 and 9 <= n <= 136, the value of len2 will be 3."
     if (prm->lg_w==2) {
-      return 4; 
+      if (prm->n==16){
+        return 4; 
+      } else{
+        return 5;
+      }
+    }
+    else if (prm->lg_w==3){
+      return 3;
     }
     assert(prm->lg_w == 4 && prm->n >= 9 && prm->n <= 136);
     return 3;

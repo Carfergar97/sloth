@@ -13,6 +13,7 @@
 #include "slh_dsa.h" // Aquí se puede encontrar toda la lógica necesaria para la implementeación de SLH-DSA.
 #include "kat_drbg.h" // Aquí se encuentra la lógica necesaria para la implementación de los números "pseudoaleatorios" empleados para la generación de los test.
 #include "log.h"
+#include <time.h>
 
 #ifndef KATNUM
 #define KATNUM 100
@@ -104,8 +105,13 @@ int kat_test(const slh_param_t *iut, int katnum)
         printf("**************************************************************\n\n");
         #endif /* ifdef DEBUG_LOG */
         printf("Generando la clave\n\r");
+        clock_t t;
+        double time_taken = 0;
+        t = clock();
         slh_keygen(pk, sk, &iut_randombytes, iut);
-
+        t = clock() - t; 
+        time_taken = ((double)t)/CLOCKS_PER_SEC;
+        printf("Time taken in the Key Generation = %f s\n\r",time_taken);
         #ifdef DEBUG_LOG
         printf("**************************************************************\n");
         printf("**************************************************************\n\n");
@@ -127,7 +133,11 @@ int kat_test(const slh_param_t *iut, int katnum)
         FIPS_REF(19, 0, "Begining of a the digital signature process.");
         #endif /* ifdef DEBUG_LOG */
         printf("Firmando el mensaje.\n\r");
+        t = clock();
         sm_sz = slh_sign(sm, msg, msg_sz, sk, &iut_randombytes, iut);
+        t = clock() - t; 
+        time_taken = ((double)t)/CLOCKS_PER_SEC;
+        printf("Time taken during the signtaure = %f s\n\r",time_taken);
         #ifdef DEBUG_LOG
         printf("**************************************************************\n");
         printf("**************************************************************\n\n");
@@ -146,10 +156,14 @@ int kat_test(const slh_param_t *iut, int katnum)
         printf("**************************************************************\n\n");       
         #endif /* ifdef DEBUG_LOG */
         printf("Verificando la firma.\n\r");
+        t = clock();
         if (!slh_verify(sm + sig_sz, msg_sz, sm, pk, iut)) {
             fail++;
             fprintf(stderr, "[FAIL] slh_verify() fails.\n");
         }
+        t = clock() - t; 
+        time_taken = 1000.00 * ((double)t)/CLOCKS_PER_SEC;
+        printf("Time taken during the signtaure verification = %f ms\n\r",time_taken);
         #ifdef DEBUG_LOG
         printf("**************************************************************\n");
         printf("**************************************************************\n\n");       

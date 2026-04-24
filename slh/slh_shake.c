@@ -4,6 +4,7 @@
 //  === Portable C code: Functions for instantiation of SLH-DSA with SHAKE
 
 #include "plat_local.h"
+#include <stdint.h>
 #ifndef SLOTH_KECCAK
 
 #include "slh_ctx.h"
@@ -175,7 +176,6 @@ static void shake_chain( slh_ctx_t *ctx, uint8_t *tmp, const uint8_t *x,
     uint32_t j, k;
     uint64_t ks[25];
     size_t n = ctx->prm->n;
-
     if (s == 0) {                           //  no-op
         memcpy(tmp, x, n);
         return;
@@ -288,7 +288,7 @@ const slh_param_t slh_dsa_shake_128s = {    .alg_id ="SLH-DSA-SHAKE-128s",
     .h_f= shake_f, .h_h= shake_h, .h_t= shake_t
 };
 
-const slh_param_t slh_dsa_shake_128_24s = {    .alg_id ="SLH-DSA-SHAKE-128-24s",
+const slh_param_t slh_dsa_shake_128_24 = {    .alg_id ="SLH-DSA-SHAKE-128-24s",
     .n= 16, .h= 22, .d= 1, .hp= 22, .a= 24, .k= 6, .lg_w= 2, .m= 21,
     .mk_ctx= shake_mk_ctx, .chain= shake_chain,
     .wots_chain= shake_wots_chain, .fors_hash= shake_fors_hash,
@@ -311,6 +311,14 @@ const slh_param_t slh_dsa_shake_192s = {    .alg_id ="SLH-DSA-SHAKE-192s",
     .h_f= shake_f, .h_h= shake_h, .h_t= shake_t
 };
 
+const slh_param_t slh_dsa_shake_192_24= {    .alg_id ="SLH-DSA-SHAKE-192-24s",
+    .n= 24, .h= 21, .d= 1, .hp= 21, .a= 25, .k= 9, .lg_w= 3, .m= 32,
+    .mk_ctx= shake_mk_ctx, .chain= shake_chain,
+    .wots_chain= shake_wots_chain, .fors_hash= shake_fors_hash,
+    .h_msg= shake_h_msg, .prf= shake_prf, .prf_msg= shake_prf_msg,
+    .h_f= shake_f, .h_h= shake_h, .h_t= shake_t
+};
+
 const slh_param_t slh_dsa_shake_192f = {    .alg_id ="SLH-DSA-SHAKE-192f",
     .n= 24, .h= 66, .d= 22, .hp= 3, .a= 8, .k= 33, .lg_w= 4, .m= 42,
     .mk_ctx= shake_mk_ctx, .chain= shake_chain,
@@ -327,6 +335,13 @@ const slh_param_t slh_dsa_shake_256s = {    .alg_id ="SLH-DSA-SHAKE-256s",
     .h_f= shake_f, .h_h= shake_h, .h_t= shake_t
 };
 
+const slh_param_t slh_dsa_shake_256_24 = {    .alg_id ="SLH-DSA-SHAKE-256-24s",
+    .n= 32, .h= 21, .d= 1, .hp= 21, .a= 25, .k= 12, .lg_w= 2, .m= 41,
+    .mk_ctx= shake_mk_ctx, .chain= shake_chain,
+    .wots_chain= shake_wots_chain, .fors_hash= shake_fors_hash,
+    .h_msg= shake_h_msg, .prf= shake_prf, .prf_msg= shake_prf_msg,
+    .h_f= shake_f, .h_h= shake_h, .h_t= shake_t
+};
 const slh_param_t slh_dsa_shake_256f = {    .alg_id ="SLH-DSA-SHAKE-256f",
     .n= 32, .h= 68, .d= 17, .hp= 4, .a= 9, .k= 35, .lg_w= 4, .m= 49,
     .mk_ctx= shake_mk_ctx, .chain= shake_chain,
